@@ -231,8 +231,7 @@ class BookingService
     private function findOrCreateGuest(string $name, ?string $phone): Guest
     {
         $name = trim($name);
-        $phone = $phone !== null ? preg_replace('/\D+/', '', $phone) : null;
-        $phone = $phone === '' ? null : $phone;
+        $phone = Guest::normalizePhone($phone);
 
         if ($phone !== null) {
             $existing = Guest::query()->accessible()

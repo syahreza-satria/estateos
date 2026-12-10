@@ -6,6 +6,7 @@ import { rupiah } from '@/lib/format';
 import properties from '@/routes/properties';
 import propertyRoomTypes from '@/routes/properties/room-types';
 import propertyRooms from '@/routes/properties/rooms';
+import roomsBulk from '@/routes/rooms-bulk';
 import roomTypeRoutes from '@/routes/room-types';
 import roomRoutes from '@/routes/rooms';
 
@@ -211,12 +212,20 @@ export default function PropertyShow({
                         Kamar ({rooms.length})
                     </h2>
                     {isOwner && (
-                        <LinkButton
-                            variant="secondary"
-                            href={propertyRooms.create(property.id)}
-                        >
-                            Tambah kamar
-                        </LinkButton>
+                        <div className="flex gap-2">
+                            <LinkButton
+                                variant="secondary"
+                                href={roomsBulk.create(property.id)}
+                            >
+                                Tambah banyak
+                            </LinkButton>
+                            <LinkButton
+                                variant="secondary"
+                                href={propertyRooms.create(property.id)}
+                            >
+                                Tambah kamar
+                            </LinkButton>
+                        </div>
                     )}
                 </div>
                 <Card className="overflow-x-auto p-0 sm:p-0">

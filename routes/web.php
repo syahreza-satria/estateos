@@ -7,6 +7,7 @@ use App\Http\Controllers\CashController;
 use App\Http\Controllers\CurrentPropertyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioController;
+use App\Http\Controllers\GuestContactController;
 use App\Http\Controllers\GuestIdentityController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PropertyController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ReservationRoomController;
 use App\Http\Controllers\ReservationStatusController;
+use App\Http\Controllers\RoomBulkController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\RoomTypeController;
 use App\Http\Controllers\ShiftController;
@@ -63,6 +65,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
     Route::post('reservation-rooms/{reservation_room}/extend', [StayController::class, 'extend'])->name('reservation-rooms.extend');
     Route::put('reservations/{reservation}/identity', [GuestIdentityController::class, 'update'])->name('reservations.identity');
+    Route::put('reservations/{reservation}/guest', [GuestContactController::class, 'update'])->name('reservations.guest');
     Route::get('audit', [AuditController::class, 'index'])->name('audit.index');
 
     // Laporan: owner saja.
@@ -79,6 +82,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::resource('properties', PropertyController::class)->except(['destroy']);
     Route::resource('properties.room-types', RoomTypeController::class)->shallow()->except(['index', 'show']);
     Route::resource('properties.rooms', RoomController::class)->shallow()->except(['index', 'show']);
+
+    Route::get('properties/{property}/rooms-bulk', [RoomBulkController::class, 'create'])->name('rooms-bulk.create');
+    Route::post('properties/{property}/rooms-bulk', [RoomBulkController::class, 'store'])->name('rooms-bulk.store');
 
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
 });

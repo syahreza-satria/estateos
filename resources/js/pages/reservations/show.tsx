@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { unlessRejected } from '@/lib/forms';
 import { confirmAction } from '@/lib/dialog';
 import { ArrowLeft } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -344,6 +345,10 @@ export default function ReservationShow({
                             reservation.status !== 'no_show'
                         }
                     />
+                    <GuestForm
+                        key={`${reservation.guest.name}|${reservation.guest.phone}`}
+                        reservation={reservation}
+                    />
                     <IdentityForm reservation={reservation} types={idTypes} />
                     <DetailsForm reservation={reservation} sources={sources} />
                 </aside>
@@ -644,6 +649,61 @@ function ExtendForm({ stay, today }: { stay: Stay; today: string }) {
     );
 }
 
+function GuestForm({ reservation }: { reservation: Reservation }) {
+    const form = useForm({
+        name: reservation.guest.name,
+        phone: reservation.guest.phone ?? '',
+    });
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        form.put(reservations.guest.url(reservation.id), {
+            preserveScroll: true,
+        });
+    };
+
+    return (
+        <Panel id="tamu" title="Data tamu">
+            <form onSubmit={submit} className="space-y-3 p-4 sm:p-5">
+                <Field
+                    label="Nama tamu"
+                    htmlFor="guest_name"
+                    error={form.errors.name}
+                >
+                    <Input
+                        id="guest_name"
+                        required
+                        maxLength={120}
+                        value={form.data.name}
+                        onChange={(e) => form.setData('name', e.target.value)}
+                    />
+                </Field>
+                <Field
+                    label="Nomor HP"
+                    htmlFor="guest_phone"
+                    error={form.errors.phone}
+                    hint="Perubahan berlaku di semua reservasi tamu ini."
+                >
+                    <Input
+                        id="guest_phone"
+                        type="tel"
+                        maxLength={20}
+                        value={form.data.phone}
+                        onChange={(e) => form.setData('phone', e.target.value)}
+                    />
+                </Field>
+                <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={form.processing || !form.isDirty}
+                >
+                    Simpan data tamu
+                </Button>
+            </form>
+        </Panel>
+    );
+}
+
 function IdentityForm({
     reservation,
     types,
@@ -658,7 +718,9 @@ function IdentityForm({
         e.preventDefault();
         form.put(reservations.identity.url(reservation.id), {
             preserveScroll: true,
-            onSuccess: () => form.reset('id_number'),
+            onSuccess: unlessRejected(() =>
+                form.setData((data) => ({ ...data, id_number: '' })),
+            ),
         });
     };
 

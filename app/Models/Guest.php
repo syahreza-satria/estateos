@@ -19,6 +19,14 @@ class Guest extends Model
         ];
     }
 
+    /** Hanya angka, agar tamu yang sama dikenali walau format penulisannya beda. */
+    public static function normalizePhone(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+
+        return $digits === '' || $digits === null ? null : $digits;
+    }
+
     /**
      * Tamu yang boleh dilihat user: owner semua, selain itu hanya tamu yang
      * punya reservasi di properti yang boleh diakses.

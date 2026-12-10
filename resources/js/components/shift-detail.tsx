@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { unlessRejected } from '@/lib/forms';
 import { askVoidReason, confirmAction } from '@/lib/dialog';
 import type { FormEvent } from 'react';
 import {
@@ -397,7 +398,13 @@ function ExpenseForm({ shiftId }: { shiftId: number }) {
         e.preventDefault();
         form.post(cashExpenses.store.url(shiftId), {
             preserveScroll: true,
-            onSuccess: () => form.reset(),
+            onSuccess: unlessRejected(() =>
+                form.setData((data) => ({
+                    ...data,
+                    description: '',
+                    amount: '',
+                })),
+            ),
         });
     };
 
@@ -460,7 +467,13 @@ function DepositForm({
         e.preventDefault();
         form.post(cashDeposits.store.url(shiftId), {
             preserveScroll: true,
-            onSuccess: () => form.reset(),
+            onSuccess: unlessRejected(() =>
+                form.setData((data) => ({
+                    ...data,
+                    recipient: '',
+                    amount: '',
+                })),
+            ),
         });
     };
 
