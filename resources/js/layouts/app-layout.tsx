@@ -2,33 +2,47 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { revealDetails, useEntrance } from '@/lib/motion';
 import {
     BarChart3,
+    BedDouble,
     Building2,
     CalendarDays,
     ChevronsUpDown,
     ClipboardList,
+    Contact,
+    HandCoins,
     History,
     House,
     KeyRound,
     LogOut,
     Menu,
+    Plus,
+    ReceiptText,
+    Search,
     Sun,
     Users,
     Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
-import { Select } from '@/components/ui';
+import { BookingSheet } from '@/components/booking-sheet';
+import { Badge, Button, LinkButton, Select } from '@/components/ui';
+import { addDays } from '@/lib/dates';
+import { rupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { calendar, home, logout, today } from '@/routes';
+import { calendar, home, logout, receipts, receivables, today } from '@/routes';
 import { password as accountPassword } from '@/routes/account';
 import audit from '@/routes/audit';
 import { update as updateCurrentProperty } from '@/routes/current-property';
+import guests from '@/routes/guests';
 import properties from '@/routes/properties';
 import reports from '@/routes/reports';
 import reservations from '@/routes/reservations';
+import roomBoard from '@/routes/room-board';
 import shifts from '@/routes/shifts';
 import users from '@/routes/users';
+
+type SharedDesk = ReturnType<typeof usePage>['props']['desk'];
 
 type NavItem = {
     label: string;
@@ -61,10 +75,39 @@ const menu: { group: string; items: NavItem[] }[] = [
                 icon: ClipboardList,
             },
             {
+                label: 'Status kamar',
+                href: roomBoard.index.url(),
+                match: '/room-board',
+                icon: BedDouble,
+            },
+            {
+                label: 'Tamu',
+                href: guests.index.url(),
+                match: '/guests',
+                icon: Contact,
+            },
+        ],
+    },
+    {
+        group: 'Keuangan',
+        items: [
+            {
                 label: 'Kas',
                 href: shifts.index.url(),
                 match: '/shifts',
                 icon: Wallet,
+            },
+            {
+                label: 'Kuitansi',
+                href: receipts.url(),
+                match: '/receipts',
+                icon: ReceiptText,
+            },
+            {
+                label: 'Piutang',
+                href: receivables.url(),
+                match: '/receivables',
+                icon: HandCoins,
             },
         ],
     },
@@ -128,9 +171,11 @@ export default function AppLayout({
     const user = auth.user;
     const path = page.url.split('?')[0];
     const content = useEntrance<HTMLElement>();
+    const desk = page.props.desk;
+    const [booking, setBooking] = useState(false);
 
     // Owner memantau lebih dulu; resepsionis bekerja di meja depan.
-    const order = user?.is_owner ? [1, 0, 2] : [0, 1, 2];
+    const order = user?.is_owner ? [2, 0, 1, 3] : [0, 1, 2, 3];
     const groups = order
         .map((n) => ({
             ...menu[n],
@@ -198,6 +243,25 @@ export default function AppLayout({
                         <Brand name={name} />
                     </Link>
                     <div className="px-3">{picker}</div>
+                    {desk && (
+                        <div className="mt-3 grid gap-2 px-3">
+                            <Button
+                                className="w-full"
+                                onClick={() => setBooking(true)}
+                            >
+                                <Plus aria-hidden="true" className="size-4" />
+                                Booking baru
+                            </Button>
+                            <LinkButton
+                                variant="secondary"
+                                className="w-full"
+                                href={guests.index()}
+                            >
+                                <Search aria-hidden="true" className="size-4" />
+                                Cari tamu
+                            </LinkButton>
+                        </div>
+                    )}
 
                     <nav
                         aria-label="Menu utama"
@@ -236,6 +300,7 @@ export default function AppLayout({
                                 </ul>
                             </div>
                         ))}
+                        {desk && <DeskCard desk={desk} />}
                     </nav>
 
                     <details
@@ -327,7 +392,19 @@ export default function AppLayout({
                                     active={more.some(isActive)}
                                 />
                             </summary>
-                            <div className="absolute right-2 bottom-full mb-2 w-52 rounded-xl border border-line bg-white p-1 shadow-pop">
+                            <div className="absolute right-2 bottom-full mb-2 max-h-[70dvh] w-52 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-pop">
+                                {desk && (
+                                    <Button
+                                        className="mb-1 w-full"
+                                        onClick={() => setBooking(true)}
+                                    >
+                                        <Plus
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                        Booking baru
+                                    </Button>
+                                )}
                                 {more.map((i) => (
                                     <Link
                                         key={i.href}
@@ -354,7 +431,74 @@ export default function AppLayout({
                     )}
                 </nav>
             </div>
+
+            {booking && desk && (
+                <BookingSheet
+                    checkIn={desk.today}
+                    checkOut={addDays(desk.today, 1)}
+                    today={desk.today}
+                    sources={desk.sources}
+                    onClose={() => setBooking(false)}
+                />
+            )}
         </>
+    );
+}
+
+function DeskCard({ desk }: { desk: NonNullable<SharedDesk> }) {
+    const rows = [
+        {
+            label: 'Check-in belum',
+            value: desk.check_ins,
+            href: today.url(),
+        },
+        {
+            label: 'Check-out belum',
+            value: desk.check_outs,
+            href: today.url(),
+        },
+        {
+            label: 'Kamar kosong malam ini',
+            value: desk.empty_rooms,
+            href: roomBoard.index.url(),
+        },
+    ];
+
+    return (
+        <section
+            aria-label="Ringkasan hari ini"
+            className="mt-5 rounded-2xl border border-line bg-surface p-2 text-sm"
+        >
+            <Link
+                href={shifts.index()}
+                className="block rounded-xl px-2 py-1.5 hover:bg-line-soft"
+            >
+                <Badge tone={desk.shift_open ? 'green' : 'amber'}>
+                    {desk.shift_open ? 'Shift terbuka' : 'Shift belum dibuka'}
+                </Badge>
+                {desk.drawer !== null && (
+                    <span className="mt-1 block text-ink-soft">
+                        Laci{' '}
+                        <strong className="text-ink">
+                            {rupiah(desk.drawer)}
+                        </strong>
+                    </span>
+                )}
+            </Link>
+            <ul className="mt-1">
+                {rows.map((row) => (
+                    <li key={row.label}>
+                        <Link
+                            href={row.href}
+                            className="flex min-h-8 items-center justify-between gap-2 rounded-lg px-2 text-ink-soft hover:bg-line-soft hover:text-ink"
+                        >
+                            {row.label}
+                            <strong className="text-ink">{row.value}</strong>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 

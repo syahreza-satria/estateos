@@ -54,6 +54,7 @@ test('kalender 50 kamar x 31 hari cepat dan jumlah query tetap kecil', function 
         }
     }
     $staff = receptionist($p);
+    openShift($p); // kasus terberat: ringkasan sidebar ikut menghitung kas laci
 
     DB::flushQueryLog();
     DB::enableQueryLog();
@@ -63,6 +64,7 @@ test('kalender 50 kamar x 31 hari cepat dan jumlah query tetap kecil', function 
     $queries = count(DB::getQueryLog());
 
     $response->assertInertia(fn ($page) => $page->has('rooms', 50)->has('stays', 150));
-    expect($queries)->toBeLessThanOrEqual(12)
+    // Termasuk sekitar 11 query tetap untuk ringkasan sidebar; tidak boleh tumbuh seiring data.
+    expect($queries)->toBeLessThanOrEqual(20)
         ->and($ms)->toBeLessThan(1000);
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\CurrentProperty;
+use App\Support\DeskSummary;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -53,6 +54,11 @@ class HandleInertiaRequests extends Middleware
             'currentProperty' => fn () => $user
                 ? CurrentProperty::get($request)?->only(['id', 'name'])
                 : null,
+            'desk' => function () use ($request, $user): ?array {
+                $property = $user ? CurrentProperty::get($request) : null;
+
+                return $property ? app(DeskSummary::class)->for($property) : null;
+            },
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

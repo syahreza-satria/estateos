@@ -40,6 +40,7 @@ test('resepsionis properti lain ditolak di setiap rute yang menunjuk data', func
         'room' => $room->id,
         'room_type' => $room->room_type_id,
         'user' => $owner->id,
+        'guest' => $reservation->guest_id,
     ];
 
     $outsider = receptionist(propertyWithRooms(1));

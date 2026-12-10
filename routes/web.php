@@ -2,19 +2,24 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\AvailableRoomsController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CashController;
 use App\Http\Controllers\CurrentPropertyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FolioController;
 use App\Http\Controllers\GuestContactController;
+use App\Http\Controllers\GuestController;
 use App\Http\Controllers\GuestIdentityController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\ReceiptListController;
+use App\Http\Controllers\ReceivableController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ReservationRoomController;
 use App\Http\Controllers\ReservationStatusController;
+use App\Http\Controllers\RoomBoardController;
 use App\Http\Controllers\RoomBulkController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\RoomTypeController;
@@ -30,6 +35,14 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
     Route::get('/calendar', CalendarController::class)->name('calendar');
     Route::get('/today', TodayController::class)->name('today');
+    Route::get('/available-rooms', AvailableRoomsController::class)->name('available-rooms');
+    Route::get('/room-board', [RoomBoardController::class, 'index'])->name('room-board.index');
+    Route::put('/room-board/{room}', [RoomBoardController::class, 'update'])->name('room-board.update');
+    Route::get('/guests', [GuestController::class, 'index'])->name('guests.index');
+    Route::get('/guests/{guest}', [GuestController::class, 'show'])->whereNumber('guest')->name('guests.show');
+    Route::put('/guests/{guest}', [GuestContactController::class, 'updateGuest'])->whereNumber('guest')->name('guests.update');
+    Route::get('/receipts', ReceiptListController::class)->name('receipts');
+    Route::get('/receivables', ReceivableController::class)->name('receivables');
     Route::resource('reservations', ReservationController::class)->only(['index', 'store', 'show', 'update']);
     Route::put('reservations/{reservation}/status', [ReservationStatusController::class, 'update'])->name('reservations.status');
     Route::post('reservations/{reservation}/check-in', [StayController::class, 'checkIn'])->name('reservations.check-in');

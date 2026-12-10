@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\Auth;
 
 #[Fillable(['name', 'phone', 'id_type', 'id_number'])]
@@ -17,6 +19,18 @@ class Guest extends Model
         return [
             'id_number' => 'encrypted',
         ];
+    }
+
+    /** @return HasMany<Reservation, $this> */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    /** @return HasManyThrough<ReservationRoom, Reservation, $this> */
+    public function stays(): HasManyThrough
+    {
+        return $this->hasManyThrough(ReservationRoom::class, Reservation::class);
     }
 
     /** Hanya angka, agar tamu yang sama dikenali walau format penulisannya beda. */

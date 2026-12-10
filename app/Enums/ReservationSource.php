@@ -25,6 +25,12 @@ enum ReservationSource: string
         };
     }
 
+    /** @return list<array{value: string, label: string, ota: bool}> */
+    public static function options(): array
+    {
+        return array_map(fn (self $s) => ['value' => $s->value, 'label' => $s->label(), 'ota' => $s->isOta()], self::cases());
+    }
+
     /** Sumber OTA wajib mencatat nomor booking OTA. */
     public function isOta(): bool
     {

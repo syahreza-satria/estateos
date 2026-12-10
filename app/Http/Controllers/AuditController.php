@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\CashDeposit;
 use App\Models\CashExpense;
 use App\Models\FolioItem;
+use App\Models\Guest;
 use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\ReservationRoom;
+use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Shift;
 use Illuminate\Http\Request;
@@ -20,7 +22,8 @@ use Spatie\Activitylog\Models\Activity;
 class AuditController extends Controller
 {
     private const TYPES = [
-        'reservasi' => ['label' => 'Reservasi', 'models' => [Reservation::class, ReservationRoom::class]],
+        'reservasi' => ['label' => 'Reservasi', 'models' => [Reservation::class, ReservationRoom::class, Guest::class]],
+        'kamar' => ['label' => 'Status kamar', 'models' => [Room::class]],
         'folio' => ['label' => 'Folio', 'models' => [FolioItem::class]],
         'pembayaran' => ['label' => 'Pembayaran', 'models' => [Payment::class]],
         'harga' => ['label' => 'Harga & pajak', 'models' => [RoomType::class, Property::class]],
@@ -30,6 +33,8 @@ class AuditController extends Controller
     private const NAMES = [
         Reservation::class => 'Reservasi',
         ReservationRoom::class => 'Kamar reservasi',
+        Guest::class => 'Tamu',
+        Room::class => 'Kamar',
         FolioItem::class => 'Baris folio',
         Payment::class => 'Pembayaran',
         RoomType::class => 'Tipe kamar',

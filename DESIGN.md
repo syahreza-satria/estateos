@@ -168,8 +168,9 @@ Satu keluarga: **Onest** (400, 500, 600), pengganti gratis untuk huruf geometris
 
 ## Layout
 
-- **Desktop (≥1024px):** sidebar tetap 240px berisi merek, pemilih properti, menu berkelompok (Meja depan, Pantauan, Pengaturan; owner melihat Pantauan lebih dulu), dan akun.
-- **HP dan tablet:** bilah atas (merek, properti, akun) dan navigasi bawah dengan empat menu utama plus "Lainnya".
+- **Desktop (≥1024px):** sidebar tetap 240px berisi merek, pemilih properti, aksi cepat ("Booking baru", "Cari tamu"), menu berkelompok (Meja depan, Keuangan, Pantauan, Pengaturan; owner melihat Pantauan lebih dulu), ringkasan hari ini (shift dan kas laci, check-in/out yang belum, kamar kosong), dan akun. Bagian menu dan ringkasan bisa digulir.
+- **HP dan tablet:** bilah atas (merek, properti, akun) dan navigasi bawah dengan empat menu utama plus "Lainnya", yang juga memuat "Booking baru".
+- **Status kamar:** catatan tempel per kamar dikelompokkan per lantai, memakai warna status yang sama dengan kalender.
 - Konten maksimal 78rem; kalender memakai lebar penuh.
 - **Reservasi:** kolom kerja (kamar, folio, pembayaran) dan kolom kanan 22rem (tagihan + form bayar, identitas, detail) mulai 1280px.
 - **Kas:** catatan transaksi di kiri, ringkasan laci dan tutup shift di kanan.
@@ -189,7 +190,7 @@ Pil untuk semua tombol, menu aktif, tab filter, dan badge. 8px untuk input. 16px
 Komponen bersama ada di `resources/js/components/ui.tsx`: `Button`, `LinkButton`, `buttonClass`, `textLink`, `Field`, `Input`, `Select`, `Textarea`, `Checkbox`, `Card`, `Panel`, `Empty`, `Notice`, `Badge`, `PageHeader`, `table`. Warna status ada di `resources/js/lib/reservation.ts`, token di `resources/css/app.css`, ikon dari `lucide-react`.
 
 - **Satu tombol utama per bagian.** Tindakan lain memakai `secondary`; tindakan yang membatalkan memakai `danger`.
-- **Panel booking** muncul dari kanan di desktop dan dari bawah di HP, agar kalender tetap terlihat. `Esc` menutupnya.
+- **Panel booking** (`components/booking-sheet.tsx`) muncul dari kanan di desktop dan dari bawah di HP, agar halaman di belakangnya tetap terlihat. `Esc` menutupnya. Dibuka dari kalender, kamar dan tanggal sudah terisi; dibuka lewat "Booking baru", kamar dipilih dari yang kosong pada tanggal itu.
 - **Keadaan kosong** memakai `Empty` dan menjelaskan apa yang belum ada.
 - **Dialog dan notifikasi** memakai SweetAlert2, hanya lewat `resources/js/lib/dialog.ts`: `confirmAction` untuk konfirmasi, `askVoidReason` untuk alasan void. Pesan server tampil otomatis: berhasil sebagai toast di kanan atas, gagal sebagai dialog yang harus ditutup. Jangan memakai `window.confirm`, `prompt`, atau `alert`. Kesalahan isian tetap di bawah kolomnya.
 

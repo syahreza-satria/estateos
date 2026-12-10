@@ -22,7 +22,13 @@ class CurrentProperty
 
     public static function get(Request $request): ?Property
     {
-        $options = self::options();
+        // Dipanggil beberapa kali per permintaan (controller dan props bersama).
+        $options = $request->attributes->get(self::SESSION_KEY);
+        if ($options === null) {
+            $options = self::options();
+            $request->attributes->set(self::SESSION_KEY, $options);
+        }
+
         $id = $request->session()->get(self::SESSION_KEY);
         $current = $options->firstWhere('id', $id) ?? $options->first();
 

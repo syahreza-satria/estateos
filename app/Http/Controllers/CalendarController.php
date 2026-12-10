@@ -15,12 +15,6 @@ class CalendarController extends Controller
 {
     public const DAYS = 31;
 
-    /** @return list<array{value: string, label: string, ota: bool}> */
-    private function sources(): array
-    {
-        return array_map(fn (ReservationSource $s) => ['value' => $s->value, 'label' => $s->label(), 'ota' => $s->isOta()], ReservationSource::cases());
-    }
-
     public function __invoke(Request $request): Response
     {
         $property = CurrentProperty::get($request);
@@ -38,7 +32,7 @@ class CalendarController extends Controller
                 'today' => CarbonImmutable::today()->toDateString(),
                 'rooms' => [],
                 'stays' => [],
-                'sources' => $this->sources(),
+                'sources' => ReservationSource::options(),
             ]);
         }
 
@@ -63,7 +57,7 @@ class CalendarController extends Controller
             'start' => $start->toDateString(),
             'days' => self::DAYS,
             'today' => CarbonImmutable::today()->toDateString(),
-            'sources' => $this->sources(),
+            'sources' => ReservationSource::options(),
             'rooms' => $rooms->map(fn (Room $r) => [
                 'id' => $r->id,
                 'number' => $r->number,
