@@ -2,7 +2,16 @@ import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { ShiftDetail } from '@/components/shift-detail';
 import type { ShiftData } from '@/components/shift-detail';
-import { Button, Card, Field, Input, PageHeader } from '@/components/ui';
+import {
+    Button,
+    Card,
+    Empty,
+    Field,
+    Input,
+    Notice,
+    PageHeader,
+    Panel,
+} from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import { digitsOnly, rupiah } from '@/lib/format';
 import shifts from '@/routes/shifts';
@@ -46,11 +55,11 @@ export default function ShiftsIndex({
             />
 
             {pending.length > 0 && (
-                <Card className="border-amber-400 bg-amber-50">
-                    <h2 className="font-semibold text-amber-950">
+                <Notice>
+                    <h2 className="font-semibold">
                         Perlu tindakan Anda ({pending.length})
                     </h2>
-                    <ul className="mt-2 divide-y divide-amber-200 text-sm text-amber-950">
+                    <ul className="mt-1 divide-y divide-lemon-ink/20">
                         {pending.map((p, i) => (
                             <li key={i}>
                                 <Link
@@ -60,14 +69,14 @@ export default function ShiftsIndex({
                                     <span>
                                         {p.property} · {p.label}
                                     </span>
-                                    <span className="font-medium whitespace-nowrap">
+                                    <span className="font-semibold whitespace-nowrap">
                                         {rupiah(p.amount)}
                                     </span>
                                 </Link>
                             </li>
                         ))}
                     </ul>
-                </Card>
+                </Notice>
             )}
 
             {current ? (
@@ -81,48 +90,43 @@ export default function ShiftsIndex({
                 <OpenForm suggested={suggestedOpening} />
             )}
 
-            <section className="space-y-2">
-                <h2 className="text-lg font-semibold">Riwayat shift</h2>
-                <Card>
-                    {history.length === 0 ? (
-                        <p className="text-sm text-stone-600">
-                            Belum ada shift yang ditutup.
-                        </p>
-                    ) : (
-                        <ul className="divide-y divide-stone-200 text-sm">
-                            {history.map((h) => (
-                                <li key={h.id}>
-                                    <Link
-                                        href={shifts.show(h.id)}
-                                        className="flex justify-between gap-3 py-2 hover:underline"
-                                    >
-                                        <span>
-                                            {h.opened_at} – {h.closed_at}
-                                            <br />
-                                            <span className="text-stone-600">
-                                                {h.user}
-                                            </span>
+            <Panel title="Riwayat shift">
+                {history.length === 0 ? (
+                    <Empty>Belum ada shift yang ditutup.</Empty>
+                ) : (
+                    <ul className="divide-y divide-line-soft text-sm">
+                        {history.map((h) => (
+                            <li key={h.id}>
+                                <Link
+                                    href={shifts.show(h.id)}
+                                    className="flex justify-between gap-3 px-4 py-3 hover:bg-surface sm:px-5"
+                                >
+                                    <span>
+                                        {h.opened_at} – {h.closed_at}
+                                        <br />
+                                        <span className="text-ink-faint">
+                                            {h.user}
                                         </span>
-                                        <span className="text-right whitespace-nowrap">
-                                            {rupiah(h.counted_cash)}
-                                            <br />
-                                            <span
-                                                className={
-                                                    h.difference === 0
-                                                        ? 'text-stone-600'
-                                                        : 'font-medium text-red-700'
-                                                }
-                                            >
-                                                Selisih {rupiah(h.difference)}
-                                            </span>
+                                    </span>
+                                    <span className="text-right whitespace-nowrap">
+                                        {rupiah(h.counted_cash)}
+                                        <br />
+                                        <span
+                                            className={
+                                                h.difference === 0
+                                                    ? 'text-ink-faint'
+                                                    : 'font-semibold text-danger'
+                                            }
+                                        >
+                                            Selisih {rupiah(h.difference)}
                                         </span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Card>
-            </section>
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </Panel>
         </AppLayout>
     );
 }
@@ -141,7 +145,7 @@ function OpenForm({ suggested }: { suggested: number | null }) {
         <Card className="max-w-lg">
             <form onSubmit={submit} className="space-y-3">
                 <h2 className="font-semibold">Buka shift</h2>
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-ink-soft">
                     Belum ada shift terbuka. Pembayaran tidak bisa diterima
                     sebelum shift dibuka.
                 </p>

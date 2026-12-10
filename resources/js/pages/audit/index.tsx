@@ -77,51 +77,49 @@ export default function AuditIndex({
 
             {activities.data.length === 0 ? (
                 <Card>
-                    <p className="text-stone-600">Belum ada catatan.</p>
+                    <p className="text-ink-soft">Belum ada catatan.</p>
                 </Card>
             ) : (
-                <ul className="space-y-2">
+                <ul className="divide-y divide-line-soft overflow-hidden rounded-2xl border border-line bg-white">
                     {activities.data.map((a) => (
-                        <li key={a.id}>
-                            <Card>
-                                <p className="font-medium">
-                                    {a.subject} {a.action}
-                                </p>
-                                <p className="text-sm text-stone-600">
-                                    {a.at} · {a.by}
-                                    {a.property ? ` · ${a.property}` : ''}
-                                </p>
-                                {a.changes.length > 0 && (
-                                    <details className="mt-1 text-sm">
-                                        <summary className="cursor-pointer py-2 text-emerald-800">
-                                            {a.changes.length} kolom
-                                        </summary>
-                                        <dl className="space-y-1">
-                                            {a.changes.map((c) => (
-                                                <div
-                                                    key={c.field}
-                                                    className="break-words"
-                                                >
-                                                    <dt className="inline text-stone-500">
-                                                        {c.field}:{' '}
-                                                    </dt>
-                                                    <dd className="inline">
-                                                        {c.old !== null && (
-                                                            <>
-                                                                <span className="text-stone-500 line-through">
-                                                                    {c.old}
-                                                                </span>{' '}
-                                                                →{' '}
-                                                            </>
-                                                        )}
-                                                        {c.new ?? '(kosong)'}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                        </dl>
-                                    </details>
-                                )}
-                            </Card>
+                        <li key={a.id} className="px-4 py-3 sm:px-5">
+                            <p className="font-medium">
+                                {a.subject} {a.action}
+                            </p>
+                            <p className="text-sm text-ink-soft">
+                                {a.at} · {a.by}
+                                {a.property ? ` · ${a.property}` : ''}
+                            </p>
+                            {a.changes.length > 0 && (
+                                <details className="mt-1 text-sm">
+                                    <summary className="cursor-pointer py-2 text-action">
+                                        {a.changes.length} kolom
+                                    </summary>
+                                    <dl className="space-y-1">
+                                        {a.changes.map((c) => (
+                                            <div
+                                                key={c.field}
+                                                className="break-words"
+                                            >
+                                                <dt className="inline text-ink-faint">
+                                                    {c.field}:{' '}
+                                                </dt>
+                                                <dd className="inline">
+                                                    {c.old !== null && (
+                                                        <>
+                                                            <span className="text-ink-faint line-through">
+                                                                {c.old}
+                                                            </span>{' '}
+                                                            →{' '}
+                                                        </>
+                                                    )}
+                                                    {c.new ?? '(kosong)'}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </details>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -141,7 +139,7 @@ export default function AuditIndex({
                 ) : (
                     <span />
                 )}
-                <span className="text-stone-600">
+                <span className="text-ink-soft">
                     Halaman {activities.current_page} dari{' '}
                     {activities.last_page}
                 </span>

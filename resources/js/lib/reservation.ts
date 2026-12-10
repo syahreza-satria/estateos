@@ -17,14 +17,18 @@ export const statusLabel: Record<StatusValue, string> = {
     no_show: 'No-show',
 };
 
-/** Warna blok di kalender (kontras teks >= 4.5:1). */
+/**
+ * Warna catatan tempel di kalender (kontras teks >= 4.5:1).
+ * Tentatif diberi garis putus-putus agar terbaca tanpa mengandalkan warna.
+ */
 export const statusBlock: Record<StatusValue, string> = {
-    tentatif: 'bg-amber-200 text-amber-950 border-amber-500',
-    terkonfirmasi: 'bg-sky-200 text-sky-950 border-sky-600',
-    menginap: 'bg-emerald-700 text-white border-emerald-900',
-    check_out: 'bg-stone-300 text-stone-900 border-stone-500',
-    batal: 'bg-red-100 text-red-900 border-red-400',
-    no_show: 'bg-red-100 text-red-900 border-red-400',
+    tentatif:
+        'bg-lemon text-lemon-ink border-dashed border-lemon-ink/50 border',
+    terkonfirmasi: 'bg-peri text-peri-ink',
+    menginap: 'bg-teal text-teal-ink',
+    check_out: 'bg-mist text-mist-ink',
+    batal: 'bg-coral text-coral-ink',
+    no_show: 'bg-coral text-coral-ink',
 };
 
 export const statusTone: Record<
@@ -32,8 +36,8 @@ export const statusTone: Record<
     Parameters<typeof Badge>[0]['tone']
 > = {
     tentatif: 'amber',
-    terkonfirmasi: 'green',
-    menginap: 'green',
+    terkonfirmasi: 'blue',
+    menginap: 'teal',
     check_out: 'stone',
     batal: 'red',
     no_show: 'red',

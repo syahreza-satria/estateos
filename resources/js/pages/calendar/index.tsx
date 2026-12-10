@@ -1,11 +1,14 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent } from 'react';
 import {
     Button,
+    Card,
     Checkbox,
     Field,
     Input,
+    Notice,
     PageHeader,
     Select,
     Textarea,
@@ -48,7 +51,8 @@ type Stay = {
 };
 type Selection = { roomId: number; from: string; to: string | null };
 
-const ROOM_COL = '5.5rem';
+const ROOM_COL = '6rem';
+const DAY_COL = '3rem';
 
 export default function CalendarPage({
     start,
@@ -189,67 +193,85 @@ export default function CalendarPage({
                         : undefined
                 }
                 actions={
-                    <>
+                    <div className="inline-flex items-center gap-1 rounded-full border border-line bg-white p-1">
                         <Button
-                            variant="secondary"
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Mundur 7 hari"
                             onClick={() => go(addDays(start, -7))}
                         >
-                            ← 7 hari
+                            <ChevronLeft
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+                            7 hari
                         </Button>
-                        <Button variant="secondary" onClick={() => go(today)}>
+                        <Button size="sm" onClick={() => go(today)}>
                             Hari ini
                         </Button>
                         <Button
-                            variant="secondary"
+                            variant="ghost"
+                            size="sm"
+                            aria-label="Maju 7 hari"
                             onClick={() => go(addDays(start, 7))}
                         >
-                            7 hari →
+                            7 hari
+                            <ChevronRight
+                                aria-hidden="true"
+                                className="size-4"
+                            />
                         </Button>
-                    </>
+                    </div>
                 }
             />
 
             {!currentProperty ? (
-                <p className="rounded-xl border border-stone-200 bg-white p-6 text-stone-700">
+                <Card>
                     Anda belum ditugaskan ke properti mana pun. Hubungi owner.
-                </p>
+                </Card>
             ) : rooms.length === 0 ? (
-                <p className="rounded-xl border border-stone-200 bg-white p-6 text-stone-700">
-                    Properti ini belum memiliki kamar.
-                </p>
+                <Card>Properti ini belum memiliki kamar.</Card>
             ) : (
-                <>
-                    <Legend />
+                <div className="overflow-hidden rounded-2xl border border-line bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+                        <Legend />
+                        <p className="text-xs text-ink-faint">
+                            Ketuk malam pertama, lalu malam terakhir.
+                        </p>
+                    </div>
                     <div
-                        className="max-h-[calc(100vh-16rem)] overflow-auto rounded-xl border border-stone-200 bg-white"
+                        className="max-h-[calc(100dvh-17rem)] min-h-80 overflow-auto lg:max-h-[calc(100dvh-14rem)]"
                         onClick={onGridClick}
                         role="grid"
                         aria-label="Kalender kamar"
                     >
                         <div
-                            className="sticky top-0 z-10 grid border-b border-stone-200 bg-white"
+                            className="sticky top-0 z-10 grid border-b border-line bg-white"
                             style={{
-                                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(2.75rem, 1fr))`,
-                                minWidth: `calc(${ROOM_COL} + ${days} * 2.75rem)`,
+                                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(${DAY_COL}, 1fr))`,
+                                minWidth: `calc(${ROOM_COL} + ${days} * ${DAY_COL})`,
                             }}
                         >
-                            <div className="sticky left-0 z-20 border-r border-stone-200 bg-white px-2 py-2 text-xs font-medium text-stone-500">
+                            <div className="sticky left-0 z-20 flex items-end border-r border-line bg-white px-3 py-2 text-xs font-semibold text-ink-faint">
                                 Kamar
                             </div>
                             {dates.map((d) => (
                                 <div
                                     key={d}
                                     className={cn(
-                                        'border-r border-stone-100 py-1 text-center text-xs',
-                                        isWeekend(d) && 'bg-stone-50',
-                                        d === today &&
-                                            'bg-emerald-50 font-semibold text-emerald-900',
+                                        'border-r border-line-soft py-1.5 text-center',
+                                        isWeekend(d) && 'bg-surface',
                                     )}
                                 >
-                                    <div className="text-stone-500">
+                                    <div className="text-[0.6875rem] text-ink-faint">
                                         {weekday(d)}
                                     </div>
-                                    <div className="text-sm">
+                                    <div
+                                        className={cn(
+                                            'mx-auto flex size-7 items-center justify-center rounded-full text-sm font-medium',
+                                            d === today && 'bg-ink text-white',
+                                        )}
+                                    >
                                         {dayOfMonth(d)}
                                     </div>
                                 </div>
@@ -271,16 +293,20 @@ export default function CalendarPage({
                                 }
                             />
                         ))}
+                        {/* Ruang agar baris terbawah bisa digeser ke atas kotak petunjuk. */}
+                        {(selection || hint) && (
+                            <div aria-hidden="true" className="h-24" />
+                        )}
                     </div>
-                </>
+                </div>
             )}
 
             {(selection || hint) && !sheetOpen && (
                 <div
                     role="status"
-                    className="fixed inset-x-3 bottom-20 z-30 flex flex-wrap items-center gap-2 rounded-xl bg-stone-900 p-3 text-sm text-white shadow-lg md:bottom-6 md:left-auto md:max-w-md"
+                    className="fixed inset-x-3 bottom-20 z-30 flex animate-rise flex-wrap items-center gap-2 rounded-2xl bg-ink p-3 pl-4 text-sm text-white shadow-pop lg:right-8 lg:bottom-8 lg:left-auto lg:max-w-lg"
                 >
-                    <p className="flex-1">
+                    <p className="min-w-40 flex-1">
                         {hint ??
                             (selection && selectedRoom
                                 ? `Kamar ${selectedRoom.number}, check-in ${formatShort(selection.from)}. Ketuk malam terakhir menginap.`
@@ -289,7 +315,7 @@ export default function CalendarPage({
                     {selection && selection.to === null && (
                         <Button
                             variant="secondary"
-                            className="min-h-9"
+                            size="sm"
                             onClick={completeOneNight}
                         >
                             1 malam saja
@@ -297,7 +323,8 @@ export default function CalendarPage({
                     )}
                     <Button
                         variant="ghost"
-                        className="min-h-9 text-white hover:bg-stone-700"
+                        size="sm"
+                        className="text-white hover:bg-white/15 hover:text-white"
                         onClick={cancelSelection}
                     >
                         Batal
@@ -331,14 +358,14 @@ function Legend() {
 
     return (
         <ul
-            className="flex flex-wrap gap-3 text-xs text-stone-700"
+            className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-ink-soft"
             aria-label="Keterangan warna"
         >
             {items.map((s) => (
                 <li key={s} className="flex items-center gap-1.5">
                     <span
                         className={cn(
-                            'inline-block h-3 w-5 rounded border',
+                            'inline-block size-3.5 rounded-[3px] shadow-note',
                             statusBlock[s],
                         )}
                     />
@@ -346,7 +373,7 @@ function Legend() {
                 </li>
             ))}
             <li className="flex items-center gap-1.5">
-                <span className="inline-block h-3 w-5 rounded border border-stone-300 bg-stone-200" />
+                <span className="inline-block size-3.5 rounded-[3px] border border-line-strong repair-hatch" />
                 Perbaikan
             </li>
         </ul>
@@ -376,22 +403,20 @@ const RoomRow = memo(function RoomRow({
     return (
         <div
             role="row"
-            className="grid border-b border-stone-100"
+            className="grid border-b border-line-soft"
             style={{
-                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(2.75rem, 1fr))`,
-                minWidth: `calc(${ROOM_COL} + ${days} * 2.75rem)`,
+                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(${DAY_COL}, 1fr))`,
+                minWidth: `calc(${ROOM_COL} + ${days} * ${DAY_COL})`,
                 gridTemplateRows: '2.75rem',
             }}
         >
             <div
                 role="rowheader"
-                className="sticky left-0 z-[5] flex flex-col justify-center border-r border-stone-200 bg-white px-2 leading-tight"
+                className="sticky left-0 z-[5] flex flex-col justify-center border-r border-line bg-white px-3 leading-tight"
                 style={{ gridColumn: 1, gridRow: 1 }}
             >
-                <span className="text-sm font-semibold text-stone-900">
-                    {room.number}
-                </span>
-                <span className="truncate text-[11px] text-stone-500">
+                <span className="text-sm font-semibold">{room.number}</span>
+                <span className="truncate text-[0.6875rem] text-ink-faint">
                     {room.type}
                 </span>
             </div>
@@ -408,14 +433,13 @@ const RoomRow = memo(function RoomRow({
                         data-date={d}
                         aria-label={`Kamar ${room.number}, ${formatDate(d)}`}
                         className={cn(
-                            'cursor-pointer border-r border-stone-100 hover:bg-emerald-50',
-                            isWeekend(d) && 'bg-stone-50',
-                            d === today && 'bg-emerald-50/60',
+                            'cursor-pointer border-r border-line-soft hover:bg-peri/50',
+                            isWeekend(d) && 'bg-surface',
+                            d === today && 'bg-lemon-soft/50',
                             d < today && 'cursor-not-allowed',
-                            repair &&
-                                'cursor-not-allowed bg-stone-200 bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(0,0,0,0.06)_6px_12px)]',
+                            repair && 'cursor-not-allowed repair-hatch',
                             selected &&
-                                'bg-emerald-200 ring-2 ring-emerald-700 ring-inset',
+                                'bg-lemon-soft ring-2 ring-ink ring-inset',
                         )}
                         style={{ gridColumn: i + 2, gridRow: 1 }}
                     />
@@ -434,7 +458,7 @@ const RoomRow = memo(function RoomRow({
                         key={s.id}
                         href={reservations.show(s.reservation_id)}
                         className={cn(
-                            'relative z-[1] m-0.5 flex min-w-0 items-center overflow-hidden rounded-md border px-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:outline-none',
+                            'relative z-[1] mx-0.5 my-1 flex min-w-0 items-center overflow-hidden rounded-[4px] px-2 text-xs font-semibold shadow-note transition-transform hover:-translate-y-0.5 hover:-rotate-1',
                             statusBlock[s.status],
                         )}
                         style={{
@@ -511,22 +535,32 @@ function BookingSheet({
 
     return (
         <div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-stone-900/50 sm:items-center"
+            className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 sm:items-stretch sm:justify-end"
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-title"
         >
             <form
                 onSubmit={submit}
-                className="max-h-[92vh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl"
+                className="max-h-[92dvh] w-full max-w-md animate-rise space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-pop sm:max-h-none sm:animate-slide sm:rounded-none sm:rounded-l-3xl sm:p-6"
             >
-                <div>
-                    <h2 id="booking-title" className="text-lg font-semibold">
-                        Booking kamar {room.number}
-                    </h2>
-                    <p className="text-sm text-stone-600">
-                        {room.type} · {rupiah(room.rate)} per malam
-                    </p>
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 id="booking-title" className="text-xl font-medium">
+                            Booking kamar {room.number}
+                        </h2>
+                        <p className="text-sm text-ink-soft">
+                            {room.type} · {rupiah(room.rate)} per malam
+                        </p>
+                    </div>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label="Tutup"
+                        onClick={onClose}
+                    >
+                        <X aria-hidden="true" className="size-4" />
+                    </Button>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -563,17 +597,14 @@ function BookingSheet({
                         />
                     </Field>
                 </div>
-                <p className="-mt-2 text-sm text-stone-700">
+                <p className="-mt-2 text-sm text-ink-soft">
                     {nights} malam · total kamar{' '}
                     <strong>{rupiah(room.rate * nights)}</strong>
                 </p>
                 {form.errors.room_id && (
-                    <p
-                        role="alert"
-                        className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
-                    >
+                    <Notice tone="danger" role="alert">
                         {form.errors.room_id}
-                    </p>
+                    </Notice>
                 )}
 
                 <Field

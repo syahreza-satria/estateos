@@ -4,10 +4,15 @@ import type { FormEvent, ReactNode } from 'react';
 import {
     Button,
     Card,
+    Empty,
     Field,
     Input,
     PageHeader,
+    Panel,
     Select,
+    buttonClass,
+    table,
+    textLink,
 } from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, formatShort } from '@/lib/dates';
@@ -98,8 +103,7 @@ export default function Reports({
     };
 
     const t = report.total;
-    const exportClass =
-        'inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium hover:bg-stone-50';
+    const exportClass = buttonClass('secondary');
 
     return (
         <AppLayout title="Laporan">
@@ -168,7 +172,7 @@ export default function Reports({
                 </form>
             </Card>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
                 <Stat label="Pendapatan" value={rupiah(t.revenue)} />
                 <Stat label="Uang diterima" value={rupiah(t.received)} />
                 <Stat label="Pengeluaran" value={rupiah(t.expenses)} />
@@ -180,8 +184,8 @@ export default function Reports({
                     value={`${t.sold} / ${t.available}`}
                 />
                 <Stat label="Diskon" value={rupiah(t.discount)} />
-            </div>
-            <p className="text-sm text-stone-600">
+            </dl>
+            <p className="max-w-[75ch] text-sm text-ink-soft">
                 Pendapatan = nilai menginap per malam (kamar {rupiah(t.room)} +
                 tambahan {rupiah(t.extra)}, setelah diskon). ADR dan RevPAR
                 memakai pendapatan kamar tanpa pajak dan service (
@@ -275,7 +279,7 @@ export default function Reports({
                     cells: [
                         <Link
                             href={reservations.show(r.reservation_id)}
-                            className="underline"
+                            className={textLink}
                         >
                             #{r.reservation_id}
                         </Link>,
@@ -295,7 +299,7 @@ export default function Reports({
                     cells: [
                         <Link
                             href={shifts.show(s.shift_id)}
-                            className="underline"
+                            className={textLink}
                         >
                             {s.closed_at}
                         </Link>,
@@ -312,12 +316,12 @@ export default function Reports({
 
 function Stat({ label, value }: { label: string; value: string }) {
     return (
-        <Card className="min-w-0">
-            <p className="text-sm text-stone-600">{label}</p>
-            <p className="mt-1 text-lg font-semibold break-words sm:text-xl">
+        <div className="min-w-0 bg-white p-4 sm:px-5">
+            <dt className="text-sm text-ink-soft">{label}</dt>
+            <dd className="mt-1 text-lg font-medium tracking-[-0.01em] break-words sm:text-xl">
                 {value}
-            </p>
-        </Card>
+            </dd>
+        </div>
     );
 }
 
@@ -332,38 +336,32 @@ function Table({
     rows: { key: string | number; cells: ReactNode[] }[];
 }) {
     return (
-        <section className="space-y-2">
-            <h2 className="text-lg font-semibold">{title}</h2>
+        <Panel title={title}>
             {rows.length === 0 ? (
-                <Card>
-                    <p className="text-sm text-stone-600">Tidak ada.</p>
-                </Card>
+                <Empty>Tidak ada.</Empty>
             ) : (
-                <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-xs">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-stone-200 bg-stone-50 text-left">
+                <div className="max-h-[32rem] overflow-auto">
+                    <table className={table.table}>
+                        <thead className="sticky top-0 z-10 bg-surface text-ink-faint">
+                            <tr>
                                 {head.map((h, i) => (
                                     <th
                                         key={h}
                                         scope="col"
-                                        className={`px-3 py-2 font-medium whitespace-nowrap ${i === 0 ? 'sticky left-0 bg-stone-50' : ''}`}
+                                        className={`${table.th} ${i === 0 ? 'sticky left-0 bg-surface' : ''}`}
                                     >
                                         {h}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className={table.body}>
                             {rows.map((row) => (
-                                <tr
-                                    key={row.key}
-                                    className="border-b border-stone-100 last:border-0"
-                                >
+                                <tr key={row.key}>
                                     {row.cells.map((cell, i) => (
                                         <td
                                             key={i}
-                                            className={`px-3 py-2 whitespace-nowrap ${i === 0 ? 'sticky left-0 bg-white font-medium' : ''}`}
+                                            className={`${table.td} whitespace-nowrap ${i === 0 ? 'sticky left-0 bg-white font-medium' : ''}`}
                                         >
                                             {cell}
                                         </td>
@@ -374,6 +372,6 @@ function Table({
                     </table>
                 </div>
             )}
-        </section>
+        </Panel>
     );
 }

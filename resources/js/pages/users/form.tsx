@@ -134,7 +134,7 @@ export default function UserForm({
 
                     {form.data.role === 'resepsionis' && (
                         <fieldset>
-                            <legend className="text-sm font-medium text-stone-800">
+                            <legend className="text-sm font-medium text-ink-soft">
                                 Properti yang boleh diakses
                             </legend>
                             {allProperties.map((p) => (
@@ -151,10 +151,7 @@ export default function UserForm({
                                 />
                             ))}
                             {form.errors.property_ids && (
-                                <p
-                                    role="alert"
-                                    className="text-sm text-red-700"
-                                >
+                                <p role="alert" className="text-sm text-danger">
                                     {form.errors.property_ids}
                                 </p>
                             )}
@@ -176,7 +173,7 @@ export default function UserForm({
                         }
                     />
                     {form.errors.is_active && (
-                        <p role="alert" className="text-sm text-red-700">
+                        <p role="alert" className="text-sm text-danger">
                             {form.errors.is_active}
                         </p>
                     )}

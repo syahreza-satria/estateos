@@ -23,7 +23,7 @@ export default function ForgotPassword() {
                 {status && (
                     <p
                         role="status"
-                        className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+                        className="rounded-xl bg-mint px-4 py-3 text-sm text-mint-ink"
                     >
                         {status}
                     </p>
@@ -47,7 +47,10 @@ export default function ForgotPassword() {
                     Kirim tautan
                 </Button>
                 <p className="text-center text-sm">
-                    <Link href={login()} className="text-emerald-800 underline">
+                    <Link
+                        href={login()}
+                        className="font-medium text-action underline"
+                    >
                         Kembali ke halaman masuk
                     </Link>
                 </p>

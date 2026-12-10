@@ -22,36 +22,50 @@ export default function UsersIndex({ users: rows }: { users: Row[] }) {
                 }
             />
             <Card className="overflow-x-auto p-0 sm:p-0">
-                <table className="w-full min-w-[36rem] text-left text-sm">
-                    <thead className="border-b border-stone-200 text-stone-500">
+                <table className="w-full text-left text-sm">
+                    <thead className="border-b border-line bg-surface text-xs text-ink-faint">
                         <tr>
-                            <th className="px-4 py-3 font-medium">Nama</th>
-                            <th className="px-4 py-3 font-medium">Peran</th>
-                            <th className="px-4 py-3 font-medium">Properti</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
+                            <th className="px-4 py-3 font-semibold">Nama</th>
+                            <th className="hidden px-4 py-3 font-semibold md:table-cell">
+                                Peran
+                            </th>
+                            <th className="hidden px-4 py-3 font-semibold md:table-cell">
+                                Properti
+                            </th>
+                            <th className="hidden px-4 py-3 font-semibold md:table-cell">
+                                Status
+                            </th>
                             <th className="px-4 py-3">
                                 <span className="sr-only">Aksi</span>
                             </th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100">
+                    <tbody className="divide-y divide-line-soft">
                         {rows.map((u) => (
                             <tr key={u.id}>
                                 <td className="px-4 py-3">
                                     <div className="font-medium">{u.name}</div>
-                                    <div className="text-stone-500">
+                                    <div className="text-ink-faint">
                                         {u.email}
                                     </div>
+                                    <div className="mt-1 text-ink-soft md:hidden">
+                                        <span className="capitalize">
+                                            {u.role}
+                                        </span>
+                                        {u.role !== 'owner' &&
+                                            ` · ${u.properties.join(', ') || '-'}`}
+                                        {!u.is_active && ' · Nonaktif'}
+                                    </div>
                                 </td>
-                                <td className="px-4 py-3 capitalize">
+                                <td className="hidden px-4 py-3 capitalize md:table-cell">
                                     {u.role}
                                 </td>
-                                <td className="px-4 py-3">
+                                <td className="hidden px-4 py-3 md:table-cell">
                                     {u.role === 'owner'
                                         ? 'Semua properti'
                                         : u.properties.join(', ') || '-'}
                                 </td>
-                                <td className="px-4 py-3">
+                                <td className="hidden px-4 py-3 md:table-cell">
                                     <Badge
                                         tone={u.is_active ? 'green' : 'stone'}
                                     >
@@ -61,7 +75,7 @@ export default function UsersIndex({ users: rows }: { users: Row[] }) {
                                 <td className="px-4 py-3 text-right">
                                     <Link
                                         href={users.edit(u.id)}
-                                        className="text-emerald-800 underline"
+                                        className="font-medium text-action underline"
                                     >
                                         Ubah
                                     </Link>

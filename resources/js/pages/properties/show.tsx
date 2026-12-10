@@ -79,17 +79,17 @@ export default function PropertyShow({
             <Card>
                 <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                     <div>
-                        <dt className="text-stone-500">Check-in</dt>
+                        <dt className="text-ink-faint">Check-in</dt>
                         <dd className="font-medium">{property.checkin_time}</dd>
                     </div>
                     <div>
-                        <dt className="text-stone-500">Check-out</dt>
+                        <dt className="text-ink-faint">Check-out</dt>
                         <dd className="font-medium">
                             {property.checkout_time}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-stone-500">Pajak</dt>
+                        <dt className="text-ink-faint">Pajak</dt>
                         <dd className="font-medium">
                             {property.tax_percent}%{' '}
                             {property.price_includes_tax
@@ -98,7 +98,7 @@ export default function PropertyShow({
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-stone-500">Service</dt>
+                        <dt className="text-ink-faint">Service</dt>
                         <dd className="font-medium">
                             {property.service_percent}%
                         </dd>
@@ -108,7 +108,7 @@ export default function PropertyShow({
 
             <section aria-labelledby="tipe-kamar" className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                    <h2 id="tipe-kamar" className="text-lg font-semibold">
+                    <h2 id="tipe-kamar" className="text-base font-semibold">
                         Tipe kamar
                     </h2>
                     {isOwner && (
@@ -122,16 +122,20 @@ export default function PropertyShow({
                 </div>
                 <Card className="overflow-x-auto p-0 sm:p-0">
                     <table className="w-full min-w-[32rem] text-left text-sm">
-                        <thead className="border-b border-stone-200 text-stone-500">
+                        <thead className="border-b border-line bg-surface text-xs text-ink-faint">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Nama</th>
-                                <th className="px-4 py-3 font-medium">
+                                <th className="px-4 py-3 font-semibold">
+                                    Nama
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
                                     Kapasitas
                                 </th>
-                                <th className="px-4 py-3 font-medium">
+                                <th className="px-4 py-3 font-semibold">
                                     Harga dasar
                                 </th>
-                                <th className="px-4 py-3 font-medium">Kamar</th>
+                                <th className="px-4 py-3 font-semibold">
+                                    Kamar
+                                </th>
                                 {isOwner && (
                                     <th className="px-4 py-3">
                                         <span className="sr-only">Aksi</span>
@@ -139,12 +143,12 @@ export default function PropertyShow({
                                 )}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-stone-100">
+                        <tbody className="divide-y divide-line-soft">
                             {roomTypes.length === 0 && (
                                 <tr>
                                     <td
                                         colSpan={5}
-                                        className="px-4 py-6 text-stone-500"
+                                        className="px-4 py-6 text-ink-faint"
                                     >
                                         Belum ada tipe kamar.
                                     </td>
@@ -152,7 +156,7 @@ export default function PropertyShow({
                             )}
                             {roomTypes.map((t) => (
                                 <tr key={t.id}>
-                                    <td className="px-4 py-3 font-medium">
+                                    <td className="px-4 py-3 font-semibold">
                                         {t.name}
                                     </td>
                                     <td className="px-4 py-3">
@@ -168,13 +172,13 @@ export default function PropertyShow({
                                         <td className="px-4 py-3 text-right whitespace-nowrap">
                                             <Link
                                                 href={roomTypeRoutes.edit(t.id)}
-                                                className="mr-3 text-emerald-800 underline"
+                                                className="mr-3 font-medium text-action underline"
                                             >
                                                 Ubah
                                             </Link>
                                             <Button
-                                                variant="ghost"
-                                                className="min-h-9 px-2 text-red-700"
+                                                variant="danger"
+                                                size="sm"
                                                 onClick={() =>
                                                     remove(
                                                         roomTypeRoutes.destroy.url(
@@ -197,7 +201,7 @@ export default function PropertyShow({
 
             <section aria-labelledby="kamar" className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                    <h2 id="kamar" className="text-lg font-semibold">
+                    <h2 id="kamar" className="text-base font-semibold">
                         Kamar ({rooms.length})
                     </h2>
                     {isOwner && (
@@ -211,14 +215,18 @@ export default function PropertyShow({
                 </div>
                 <Card className="overflow-x-auto p-0 sm:p-0">
                     <table className="w-full min-w-[32rem] text-left text-sm">
-                        <thead className="border-b border-stone-200 text-stone-500">
+                        <thead className="border-b border-line bg-surface text-xs text-ink-faint">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Nomor</th>
-                                <th className="px-4 py-3 font-medium">
+                                <th className="px-4 py-3 font-semibold">
+                                    Nomor
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
                                     Lantai
                                 </th>
-                                <th className="px-4 py-3 font-medium">Tipe</th>
-                                <th className="px-4 py-3 font-medium">
+                                <th className="px-4 py-3 font-semibold">
+                                    Tipe
+                                </th>
+                                <th className="px-4 py-3 font-semibold">
                                     Status
                                 </th>
                                 {isOwner && (
@@ -228,12 +236,12 @@ export default function PropertyShow({
                                 )}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-stone-100">
+                        <tbody className="divide-y divide-line-soft">
                             {rooms.length === 0 && (
                                 <tr>
                                     <td
                                         colSpan={5}
-                                        className="px-4 py-6 text-stone-500"
+                                        className="px-4 py-6 text-ink-faint"
                                     >
                                         Belum ada kamar.
                                     </td>
@@ -241,7 +249,7 @@ export default function PropertyShow({
                             )}
                             {rooms.map((r) => (
                                 <tr key={r.id}>
-                                    <td className="px-4 py-3 font-medium">
+                                    <td className="px-4 py-3 font-semibold">
                                         {r.number}
                                     </td>
                                     <td className="px-4 py-3">
@@ -264,13 +272,13 @@ export default function PropertyShow({
                                         <td className="px-4 py-3 text-right whitespace-nowrap">
                                             <Link
                                                 href={roomRoutes.edit(r.id)}
-                                                className="mr-3 text-emerald-800 underline"
+                                                className="mr-3 font-medium text-action underline"
                                             >
                                                 Ubah
                                             </Link>
                                             <Button
-                                                variant="ghost"
-                                                className="min-h-9 px-2 text-red-700"
+                                                variant="danger"
+                                                size="sm"
                                                 onClick={() =>
                                                     remove(
                                                         roomRoutes.destroy.url(

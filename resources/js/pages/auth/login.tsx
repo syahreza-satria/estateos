@@ -62,7 +62,7 @@ export default function Login() {
                 <p className="text-center text-sm">
                     <Link
                         href={request()}
-                        className="text-emerald-800 underline"
+                        className="font-medium text-action underline"
                     >
                         Lupa kata sandi?
                     </Link>

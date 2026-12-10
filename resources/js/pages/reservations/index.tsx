@@ -1,13 +1,14 @@
 import { Link, router } from '@inertiajs/react';
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
     Badge,
     Button,
-    Card,
+    Empty,
     Input,
     PageHeader,
-    Select,
+    table,
 } from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import { formatShort } from '@/lib/dates';
@@ -15,6 +16,7 @@ import type { StatusValue } from '@/lib/reservation';
 import { statusLabel, statusTone } from '@/lib/reservation';
 import reservations from '@/routes/reservations';
 import type { Option } from '@/types';
+import { cn } from '@/lib/utils';
 
 type Row = {
     id: number;
@@ -54,16 +56,28 @@ export default function ReservationsIndex({
     reservations: Paginator;
 }) {
     const [q, setQ] = useState(filters.q);
-    const [status, setStatus] = useState(filters.status ?? '');
+    const status = filters.status ?? '';
+
+    const load = (nextStatus: string) =>
+        router.get(
+            reservations.index.url(),
+            { q: q || undefined, status: nextStatus || undefined },
+            { preserveState: true },
+        );
 
     const search = (e: FormEvent) => {
         e.preventDefault();
-        router.get(
-            reservations.index.url(),
-            { q: q || undefined, status: status || undefined },
-            { preserveState: true },
-        );
+        load(status);
     };
+
+    const dates = (r: Row) =>
+        r.rooms
+            .map(
+                (s) =>
+                    `${formatShort(s.check_in)} – ${formatShort(s.check_out)}`,
+            )
+            .join(', ');
+    const roomNumbers = (r: Row) => r.rooms.map((s) => s.number).join(', ');
 
     return (
         <AppLayout title="Reservasi">
@@ -72,109 +86,177 @@ export default function ReservationsIndex({
                 description="Cari berdasarkan nama tamu, nomor HP, nomor booking OTA, atau nomor reservasi."
             />
             {approvals.length > 0 && (
-                <section aria-labelledby="approvals">
-                    <Card className="border-amber-400 bg-amber-50">
-                        <h2
-                            id="approvals"
-                            className="font-semibold text-amber-950"
-                        >
-                            Menunggu persetujuan Anda ({approvals.length})
-                        </h2>
-                        <ul className="mt-2 divide-y divide-amber-200 text-sm text-amber-950">
-                            {approvals.map((a) => (
-                                <li key={a.reservation_id}>
-                                    <Link
-                                        href={reservations.show(
-                                            a.reservation_id,
-                                        )}
-                                        className="block py-2 hover:underline"
-                                    >
-                                        <span className="font-medium">
-                                            #{a.reservation_id} · {a.guest}
-                                        </span>{' '}
-                                        <span className="text-amber-900">
-                                            ({a.property})
-                                        </span>
-                                        <br />
-                                        {a.reasons.join(' · ')}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </Card>
+                <section
+                    aria-labelledby="approvals"
+                    className="rounded-2xl bg-lemon-soft p-4 text-lemon-ink sm:p-5"
+                >
+                    <h2 id="approvals" className="font-semibold">
+                        Menunggu persetujuan Anda ({approvals.length})
+                    </h2>
+                    <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        {approvals.map((a) => (
+                            <li key={a.reservation_id}>
+                                <Link
+                                    href={reservations.show(a.reservation_id)}
+                                    className="block h-full rounded-[5px] bg-lemon p-3 text-sm shadow-note transition-transform hover:-translate-y-0.5 hover:-rotate-1"
+                                >
+                                    <span className="font-semibold">
+                                        #{a.reservation_id} · {a.guest}
+                                    </span>{' '}
+                                    ({a.property})
+                                    <br />
+                                    {a.reasons.join(' · ')}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             )}
-            <form
-                onSubmit={search}
-                className="flex flex-wrap gap-2"
-                role="search"
-            >
-                <div className="min-w-0 flex-1 basis-64">
-                    <Input
-                        type="search"
-                        aria-label="Cari reservasi"
-                        placeholder="Nama, HP, nomor OTA, atau #reservasi"
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                    />
-                </div>
-                <Select
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <nav
                     aria-label="Filter status"
-                    className="w-auto"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
+                    className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0"
                 >
-                    <option value="">Semua status</option>
-                    {statuses.map((s) => (
-                        <option key={s.value} value={s.value}>
+                    {[{ value: '', label: 'Semua' }, ...statuses].map((s) => (
+                        <button
+                            key={s.value}
+                            type="button"
+                            aria-pressed={status === s.value}
+                            onClick={() => load(String(s.value))}
+                            className={cn(
+                                'min-h-11 cursor-pointer rounded-full border px-4 text-sm font-medium whitespace-nowrap lg:min-h-9',
+                                status === s.value
+                                    ? 'border-ink bg-ink text-white'
+                                    : 'border-line bg-white text-ink-soft hover:border-line-strong',
+                            )}
+                        >
                             {s.label}
-                        </option>
+                        </button>
                     ))}
-                </Select>
-                <Button type="submit">Cari</Button>
-            </form>
+                </nav>
+                <form
+                    onSubmit={search}
+                    className="flex w-full gap-2 lg:w-96"
+                    role="search"
+                >
+                    <div className="relative min-w-0 flex-1">
+                        <Search
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint"
+                        />
+                        <Input
+                            type="search"
+                            aria-label="Cari reservasi"
+                            placeholder="Nama, HP, no. OTA, #"
+                            className="pl-9"
+                            value={q}
+                            onChange={(e) => setQ(e.target.value)}
+                        />
+                    </div>
+                    <Button type="submit">Cari</Button>
+                </form>
+            </div>
 
             {page.data.length === 0 ? (
-                <Card>
-                    <p className="text-stone-600">
-                        Tidak ada reservasi yang cocok.
-                    </p>
-                </Card>
+                <div className={table.wrap}>
+                    <Empty>Tidak ada reservasi yang cocok.</Empty>
+                </div>
             ) : (
-                <ul className="space-y-2">
-                    {page.data.map((r) => (
-                        <li key={r.id}>
-                            <Link
-                                href={reservations.show(r.id)}
-                                className="block rounded-xl border border-stone-200 bg-white p-4 shadow-xs hover:border-emerald-700"
-                            >
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="truncate font-medium">
-                                            #{r.id} · {r.guest}
-                                        </p>
-                                        <p className="truncate text-sm text-stone-600">
-                                            {r.phone ?? 'Tanpa nomor HP'} ·{' '}
+                <>
+                    <div className={cn(table.wrap, 'hidden md:block')}>
+                        <table className={table.table}>
+                            <thead className={table.head}>
+                                <tr>
+                                    {[
+                                        'Tamu',
+                                        'Kamar',
+                                        'Tanggal',
+                                        'Sumber',
+                                        'Status',
+                                    ].map((h) => (
+                                        <th key={h} className={table.th}>
+                                            {h}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody className={table.body}>
+                                {page.data.map((r) => (
+                                    <tr
+                                        key={r.id}
+                                        onClick={() =>
+                                            router.visit(
+                                                reservations.show.url(r.id),
+                                            )
+                                        }
+                                        className="cursor-pointer hover:bg-surface"
+                                    >
+                                        <td className={table.td}>
+                                            <Link
+                                                href={reservations.show(r.id)}
+                                                onClick={(e) =>
+                                                    e.stopPropagation()
+                                                }
+                                                className="font-semibold hover:underline"
+                                            >
+                                                {r.guest}
+                                            </Link>
+                                            <span className="block text-ink-faint">
+                                                #{r.id} ·{' '}
+                                                {r.phone ?? 'Tanpa nomor HP'}
+                                            </span>
+                                        </td>
+                                        <td className={table.td}>
+                                            {roomNumbers(r)}
+                                        </td>
+                                        <td className={table.td}>{dates(r)}</td>
+                                        <td className={table.td}>
                                             {r.source}
-                                            {r.ota_ref ? ` · ${r.ota_ref}` : ''}
-                                        </p>
-                                    </div>
-                                    <Badge tone={statusTone[r.status]}>
-                                        {statusLabel[r.status]}
-                                    </Badge>
-                                </div>
-                                <p className="mt-2 text-sm text-stone-700">
-                                    {r.rooms
-                                        .map(
-                                            (s) =>
-                                                `Kamar ${s.number}: ${formatShort(s.check_in)} – ${formatShort(s.check_out)}`,
-                                        )
-                                        .join(' · ')}
-                                </p>
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
+                                            {r.ota_ref && (
+                                                <span className="block text-ink-faint">
+                                                    {r.ota_ref}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className={table.td}>
+                                            <Badge tone={statusTone[r.status]}>
+                                                {statusLabel[r.status]}
+                                            </Badge>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul className="space-y-2 md:hidden">
+                        {page.data.map((r) => (
+                            <li key={r.id}>
+                                <Link
+                                    href={reservations.show(r.id)}
+                                    className="block rounded-2xl border border-line bg-white p-4"
+                                >
+                                    <span className="flex items-start justify-between gap-2">
+                                        <span className="min-w-0 truncate font-semibold">
+                                            {r.guest}
+                                        </span>
+                                        <Badge tone={statusTone[r.status]}>
+                                            {statusLabel[r.status]}
+                                        </Badge>
+                                    </span>
+                                    <span className="mt-1 block text-sm text-ink-soft">
+                                        Kamar {roomNumbers(r)} · {dates(r)}
+                                    </span>
+                                    <span className="block truncate text-sm text-ink-faint">
+                                        #{r.id} · {r.phone ?? 'Tanpa nomor HP'}{' '}
+                                        · {r.source}
+                                        {r.ota_ref ? ` · ${r.ota_ref}` : ''}
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </>
             )}
 
             {page.last_page > 1 && (
@@ -192,7 +274,7 @@ export default function ReservationsIndex({
                     >
                         Sebelumnya
                     </Button>
-                    <span className="text-sm text-stone-600">
+                    <span className="text-sm text-ink-soft">
                         Halaman {page.current_page} dari {page.last_page}
                     </span>
                     <Button

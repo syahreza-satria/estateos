@@ -1,21 +1,28 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import type { FormEvent } from 'react';
 import {
     Badge,
     Button,
-    Card,
     Field,
     Input,
+    Notice,
     PageHeader,
+    Panel,
     Select,
     Textarea,
+    textLink,
 } from '@/components/ui';
 import type {
     Folio,
     MethodOption,
     PaymentRow,
 } from '@/components/folio-section';
-import { FolioSection } from '@/components/folio-section';
+import {
+    BillSummary,
+    FolioLedger,
+    PaymentList,
+} from '@/components/folio-section';
 import AppLayout from '@/layouts/app-layout';
 import { addDays, diffDays, formatDate } from '@/lib/dates';
 import { rupiah } from '@/lib/format';
@@ -157,25 +164,40 @@ export default function ReservationShow({
 
     return (
         <AppLayout title={`Reservasi #${reservation.id}`}>
+            <Link
+                href={reservations.index()}
+                className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink"
+            >
+                <ArrowLeft aria-hidden="true" className="size-4" />
+                Daftar reservasi
+            </Link>
             <PageHeader
-                title={`Reservasi #${reservation.id}`}
-                description={reservation.guest.name}
+                title={reservation.guest.name}
+                description={
+                    <>
+                        <Badge tone={statusTone[reservation.status]}>
+                            {statusLabel[reservation.status]}
+                        </Badge>
+                        <span>
+                            Reservasi #{reservation.id}
+                            {reservation.guest.phone
+                                ? ` · ${reservation.guest.phone}`
+                                : ''}
+                            {reservation.created_at &&
+                                ` · dibuat ${formatDate(reservation.created_at.slice(0, 10))} ${reservation.created_at.slice(11, 16)}`}
+                            {reservation.created_by
+                                ? ` oleh ${reservation.created_by}`
+                                : ''}
+                        </span>
+                    </>
+                }
                 actions={
                     <>
-                        <Link
-                            href={reservations.index()}
-                            className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium hover:bg-stone-50"
-                        >
-                            Daftar reservasi
-                        </Link>
                         {actions.map((a) => (
                             <Button
                                 key={a.value}
-                                variant="secondary"
-                                className={
-                                    a.value === 'batal'
-                                        ? 'text-red-700'
-                                        : undefined
+                                variant={
+                                    a.value === 'batal' ? 'danger' : 'secondary'
                                 }
                                 onClick={() => changeStatus(a)}
                             >
@@ -192,123 +214,119 @@ export default function ReservationShow({
                 }
             />
 
-            <Card>
-                <div className="flex flex-wrap items-center gap-3">
-                    <Badge tone={statusTone[reservation.status]}>
-                        {statusLabel[reservation.status]}
-                    </Badge>
-                    <span className="text-sm text-stone-600">
-                        Dibuat {reservation.created_at}
-                        {reservation.created_by
-                            ? ` oleh ${reservation.created_by}`
-                            : ''}
-                    </span>
-                </div>
-                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
-                    <div>
-                        <dt className="text-stone-500">Tamu</dt>
-                        <dd className="font-medium">
-                            {reservation.guest.name}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="text-stone-500">Nomor HP</dt>
-                        <dd className="font-medium">
-                            {reservation.guest.phone ?? '-'}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt className="text-stone-500">Total tagihan</dt>
-                        <dd className="font-medium">{rupiah(folio.total)}</dd>
-                    </div>
-                </dl>
-                {reservation.status === 'tentatif' && (
-                    <p className="mt-4 text-sm text-stone-600">
-                        Reservasi otomatis terkonfirmasi saat pembayaran pertama
-                        (DP atau prabayar OTA) dicatat.
-                    </p>
-                )}
-                {checkout.receivable_amount > 0 && (
-                    <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                        Check-out dengan piutang{' '}
-                        {rupiah(checkout.receivable_amount)}.
-                    </p>
-                )}
-                {canCheckOut && unpaid && (
-                    <div className="mt-4 space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+            {reservation.status === 'tentatif' && (
+                <Notice>
+                    Reservasi otomatis terkonfirmasi saat pembayaran pertama (DP
+                    atau prabayar OTA) dicatat.
+                </Notice>
+            )}
+            {checkout.receivable_amount > 0 && (
+                <Notice>
+                    Check-out dengan piutang{' '}
+                    {rupiah(checkout.receivable_amount)}.
+                </Notice>
+            )}
+            {canCheckOut && unpaid && (
+                <Notice className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="max-w-[60ch]">
                         <p>
                             Sisa tagihan {rupiah(folio.balance)}. Check-out
                             hanya bisa jika lunas; jika tidak, owner harus
                             menyetujui dan sisanya dicatat sebagai piutang.
                         </p>
                         {checkout.requested_at && !isOwner && (
-                            <p className="font-medium">
+                            <p className="mt-1 font-semibold">
                                 Permintaan persetujuan sudah dikirim ke owner.
                             </p>
                         )}
-                        {isOwner ? (
-                            <Button onClick={checkOutWithReceivable}>
-                                Check-out dengan piutang
-                            </Button>
-                        ) : (
-                            !checkout.requested_at && (
-                                <Button
-                                    variant="secondary"
-                                    onClick={requestApproval}
-                                >
-                                    Minta persetujuan owner
-                                </Button>
-                            )
-                        )}
                     </div>
-                )}
-                {isOwner && checkout.requested_at && canCheckOut && !unpaid && (
-                    <p className="mt-4 text-sm text-stone-600">
-                        Ada permintaan check-out dari resepsionis; tagihan kini
-                        lunas.
-                    </p>
-                )}
-            </Card>
+                    {isOwner ? (
+                        <Button onClick={checkOutWithReceivable}>
+                            Check-out dengan piutang
+                        </Button>
+                    ) : (
+                        !checkout.requested_at && (
+                            <Button
+                                variant="secondary"
+                                onClick={requestApproval}
+                            >
+                                Minta persetujuan owner
+                            </Button>
+                        )
+                    )}
+                </Notice>
+            )}
+            {isOwner && checkout.requested_at && canCheckOut && !unpaid && (
+                <Notice>
+                    Ada permintaan check-out dari resepsionis; tagihan kini
+                    lunas.
+                </Notice>
+            )}
 
-            <FolioSection
-                reservationId={reservation.id}
-                folio={folio}
-                payments={payments}
-                methods={methods}
-                isOwner={isOwner}
-                hasOpenShift={hasOpenShift}
-                canPay={
-                    reservation.status !== 'batal' &&
-                    reservation.status !== 'no_show'
-                }
-            />
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="min-w-0 space-y-5">
+                    <Panel
+                        id="kamar-reservasi"
+                        title="Kamar dan tanggal"
+                        actions={
+                            <Link
+                                href={calendar.url({
+                                    query: {
+                                        start: addDays(
+                                            stays[0]?.check_in ?? '',
+                                            -1,
+                                        ),
+                                    },
+                                })}
+                                className={`text-sm ${textLink}`}
+                            >
+                                Lihat di kalender
+                            </Link>
+                        }
+                    >
+                        <ul className="divide-y divide-line-soft">
+                            {stays.map((s) => (
+                                <StayCard
+                                    key={s.id}
+                                    stay={s}
+                                    rooms={rooms}
+                                    canReschedule={canReschedule && s.is_active}
+                                    extendFrom={
+                                        canExtend && s.is_active ? today : null
+                                    }
+                                />
+                            ))}
+                        </ul>
+                    </Panel>
 
-            <section aria-labelledby="kamar-reservasi" className="space-y-3">
-                <h2 id="kamar-reservasi" className="text-lg font-semibold">
-                    Kamar dan tanggal
-                </h2>
-                {stays.map((s) => (
-                    <StayCard
-                        key={s.id}
-                        stay={s}
-                        rooms={rooms}
-                        canReschedule={canReschedule && s.is_active}
-                        extendFrom={canExtend && s.is_active ? today : null}
+                    <FolioLedger
+                        reservationId={reservation.id}
+                        folio={folio}
+                        isOwner={isOwner}
                     />
-                ))}
-                <Link
-                    href={calendar.url({
-                        query: { start: addDays(stays[0]?.check_in ?? '', -1) },
-                    })}
-                    className="text-sm text-emerald-800 underline"
-                >
-                    Lihat di kalender
-                </Link>
-            </section>
 
-            <IdentityForm reservation={reservation} types={idTypes} />
+                    <PaymentList
+                        rows={payments}
+                        isOwner={isOwner}
+                        canEdit={folio.editable}
+                    />
+                </div>
 
-            <DetailsForm reservation={reservation} sources={sources} />
+                <aside className="space-y-5">
+                    <BillSummary
+                        reservationId={reservation.id}
+                        folio={folio}
+                        methods={methods}
+                        hasOpenShift={hasOpenShift}
+                        canPay={
+                            reservation.status !== 'batal' &&
+                            reservation.status !== 'no_show'
+                        }
+                    />
+                    <IdentityForm reservation={reservation} types={idTypes} />
+                    <DetailsForm reservation={reservation} sources={sources} />
+                </aside>
+            </div>
         </AppLayout>
     );
 }
@@ -343,27 +361,35 @@ function StayCard({
     );
 
     return (
-        <Card>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-medium">
-                    Kamar {stay.room}{' '}
-                    <span className="font-normal text-stone-600">
-                        · {stay.type}
-                    </span>
-                </p>
-                {!stay.is_active && <Badge tone="red">Dilepas</Badge>}
+        <li className="px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center gap-3">
+                <span className="flex size-12 shrink-0 -rotate-2 items-center justify-center rounded-[5px] bg-peri text-base font-semibold text-peri-ink shadow-note">
+                    {stay.room}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="font-medium">
+                        {formatDate(stay.check_in)} –{' '}
+                        {formatDate(stay.check_out)}
+                    </p>
+                    <p className="text-sm text-ink-soft">
+                        {stay.type} · {stay.nights} malam · {rupiah(stay.rate)}{' '}
+                        per malam
+                    </p>
+                </div>
+                {stay.is_active ? (
+                    <strong className="whitespace-nowrap">
+                        {rupiah(stay.total)}
+                    </strong>
+                ) : (
+                    <Badge tone="red">Dilepas</Badge>
+                )}
             </div>
-            <p className="mt-1 text-sm text-stone-700">
-                {formatDate(stay.check_in)} – {formatDate(stay.check_out)} ·{' '}
-                {stay.nights} malam · {rupiah(stay.rate)} per malam ·{' '}
-                <strong>{rupiah(stay.total)}</strong>
-            </p>
 
             {extendFrom && <ExtendForm stay={stay} today={extendFrom} />}
 
             {canReschedule && (
                 <details className="mt-3">
-                    <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-emerald-800">
+                    <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-semibold text-action">
                         Ubah kamar atau tanggal
                     </summary>
                     <form onSubmit={submit} className="mt-2 space-y-3">
@@ -421,14 +447,18 @@ function StayCard({
                                 />
                             </Field>
                         </div>
-                        <p className="text-sm text-stone-600">{nights} malam</p>
-                        <Button type="submit" disabled={form.processing}>
+                        <p className="text-sm text-ink-soft">{nights} malam</p>
+                        <Button
+                            type="submit"
+                            variant="secondary"
+                            disabled={form.processing}
+                        >
                             Simpan perubahan
                         </Button>
                     </form>
                 </details>
             )}
-        </Card>
+        </li>
     );
 }
 
@@ -456,11 +486,8 @@ function DetailsForm({
     };
 
     return (
-        <section aria-labelledby="detail-reservasi" className="space-y-3">
-            <h2 id="detail-reservasi" className="text-lg font-semibold">
-                Detail
-            </h2>
-            <Card className="max-w-lg">
+        <Panel id="detail-reservasi" title="Detail">
+            <div className="p-4 sm:p-5">
                 <form onSubmit={submit} className="space-y-4">
                     <Field
                         label="Sumber"
@@ -527,12 +554,16 @@ function DetailsForm({
                             }
                         />
                     </Field>
-                    <Button type="submit" disabled={form.processing}>
+                    <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={form.processing}
+                    >
                         Simpan detail
                     </Button>
                 </form>
-            </Card>
-        </section>
+            </div>
+        </Panel>
     );
 }
 
@@ -559,7 +590,7 @@ function ExtendForm({ stay, today }: { stay: Stay; today: string }) {
 
     return (
         <details className="mt-3">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-emerald-800">
+            <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-semibold text-action">
                 Perpanjang menginap
             </summary>
             <form onSubmit={submit} className="mt-2 max-w-sm space-y-3">
@@ -579,7 +610,11 @@ function ExtendForm({ stay, today }: { stay: Stay; today: string }) {
                         }
                     />
                 </Field>
-                <Button type="submit" disabled={form.processing}>
+                <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={form.processing}
+                >
                     Perpanjang
                 </Button>
             </form>
@@ -606,12 +641,9 @@ function IdentityForm({
     };
 
     return (
-        <section aria-labelledby="identitas" className="space-y-3">
-            <h2 id="identitas" className="text-lg font-semibold">
-                Identitas tamu
-            </h2>
-            <Card className="max-w-lg">
-                <p className="text-sm text-stone-700">
+        <Panel id="identitas" title="Identitas tamu">
+            <div className="p-4 sm:p-5">
+                <p className="text-sm text-ink-soft">
                     {guest.id_number
                         ? `Tersimpan: ${guest.id_type} ${guest.id_number}`
                         : 'Belum dicatat.'}
@@ -652,11 +684,15 @@ function IdentityForm({
                             }
                         />
                     </Field>
-                    <Button type="submit" disabled={form.processing}>
+                    <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={form.processing}
+                    >
                         Simpan identitas
                     </Button>
                 </form>
-            </Card>
-        </section>
+            </div>
+        </Panel>
     );
 }

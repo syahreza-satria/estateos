@@ -1,23 +1,117 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    BarChart3,
+    Building2,
+    CalendarDays,
+    ChevronsUpDown,
+    ClipboardList,
+    History,
+    House,
+    KeyRound,
+    LogOut,
+    Menu,
+    Sun,
+    Users,
+    Wallet,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { FlashMessages } from '@/components/ui';
+import { Brand } from '@/components/brand';
+import { FlashMessages, Select } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { update as updateCurrentProperty } from '@/routes/current-property';
 import { calendar, home, logout, today } from '@/routes';
+import { password as accountPassword } from '@/routes/account';
 import audit from '@/routes/audit';
+import { update as updateCurrentProperty } from '@/routes/current-property';
+import properties from '@/routes/properties';
 import reports from '@/routes/reports';
 import reservations from '@/routes/reservations';
 import shifts from '@/routes/shifts';
-import { password as accountPassword } from '@/routes/account';
-import properties from '@/routes/properties';
 import users from '@/routes/users';
 
 type NavItem = {
     label: string;
     href: string;
     match: string;
+    icon: LucideIcon;
     ownerOnly?: boolean;
 };
+
+const menu: { group: string; items: NavItem[] }[] = [
+    {
+        group: 'Meja depan',
+        items: [
+            {
+                label: 'Kalender',
+                href: calendar.url(),
+                match: '/calendar',
+                icon: CalendarDays,
+            },
+            {
+                label: 'Hari ini',
+                href: today.url(),
+                match: '/today',
+                icon: Sun,
+            },
+            {
+                label: 'Reservasi',
+                href: reservations.index.url(),
+                match: '/reservations',
+                icon: ClipboardList,
+            },
+            {
+                label: 'Kas',
+                href: shifts.index.url(),
+                match: '/shifts',
+                icon: Wallet,
+            },
+        ],
+    },
+    {
+        group: 'Pantauan',
+        items: [
+            {
+                label: 'Beranda',
+                href: home.url(),
+                match: '/',
+                icon: House,
+                ownerOnly: true,
+            },
+            {
+                label: 'Laporan',
+                href: reports.index.url(),
+                match: '/reports',
+                icon: BarChart3,
+                ownerOnly: true,
+            },
+            {
+                label: 'Audit',
+                href: audit.index.url(),
+                match: '/audit',
+                icon: History,
+                ownerOnly: true,
+            },
+        ],
+    },
+    {
+        group: 'Pengaturan',
+        items: [
+            {
+                label: 'Properti',
+                href: properties.index.url(),
+                match: '/properties',
+                icon: Building2,
+            },
+            {
+                label: 'User',
+                href: users.index.url(),
+                match: '/users',
+                icon: Users,
+                ownerOnly: true,
+            },
+        ],
+    },
+];
 
 export default function AppLayout({
     title,
@@ -33,46 +127,15 @@ export default function AppLayout({
     const user = auth.user;
     const path = page.url.split('?')[0];
 
-    const items: NavItem[] = [
-        {
-            label: 'Beranda',
-            href: home.url(),
-            match: '/',
-            ownerOnly: true,
-        },
-        { label: 'Kalender', href: calendar.url(), match: '/calendar' },
-        { label: 'Hari ini', href: today.url(), match: '/today' },
-        {
-            label: 'Reservasi',
-            href: reservations.index.url(),
-            match: '/reservations',
-        },
-        { label: 'Kas', href: shifts.index.url(), match: '/shifts' },
-        {
-            label: 'Laporan',
-            href: reports.index.url(),
-            match: '/reports',
-            ownerOnly: true,
-        },
-        {
-            label: 'Audit',
-            href: audit.index.url(),
-            match: '/audit',
-            ownerOnly: true,
-        },
-        {
-            label: 'Properti',
-            href: properties.index.url(),
-            match: '/properties',
-        },
-        {
-            label: 'User',
-            href: users.index.url(),
-            match: '/users',
-            ownerOnly: true,
-        },
-    ];
-    const nav = items.filter((i) => !i.ownerOnly || user?.is_owner);
+    // Owner memantau lebih dulu; resepsionis bekerja di meja depan.
+    const order = user?.is_owner ? [1, 0, 2] : [0, 1, 2];
+    const groups = order
+        .map((n) => ({
+            ...menu[n],
+            items: menu[n].items.filter((i) => !i.ownerOnly || user?.is_owner),
+        }))
+        .filter((g) => g.items.length > 0);
+    const all = groups.flatMap((g) => g.items);
     const isActive = (i: NavItem) =>
         i.match === '/' ? path === '/' : path.startsWith(i.match);
 
@@ -80,98 +143,146 @@ export default function AppLayout({
     const primary = user?.is_owner
         ? ['/', '/calendar', '/reservations', '/shifts']
         : ['/calendar', '/today', '/reservations', '/shifts'];
-    const bottom = nav.filter((i) => primary.includes(i.match));
-    const more = nav.filter((i) => !primary.includes(i.match));
+    const bottom = primary.flatMap((m) => all.filter((i) => i.match === m));
+    const more = all.filter((i) => !primary.includes(i.match));
 
-    const switchProperty = (id: string) =>
-        router.put(updateCurrentProperty.url(), { property_id: Number(id) });
+    const picker = options.length > 0 && (
+        <Select
+            aria-label="Properti aktif"
+            value={currentProperty?.id ?? ''}
+            onChange={(e) =>
+                router.put(updateCurrentProperty.url(), {
+                    property_id: Number(e.target.value),
+                })
+            }
+        >
+            {options.map((p) => (
+                <option key={p.id} value={p.id}>
+                    {p.name}
+                </option>
+            ))}
+        </Select>
+    );
+
+    const account = (
+        <>
+            <p className="px-3 py-2 text-xs break-all text-ink-faint">
+                {user?.email} · {user?.role}
+            </p>
+            <Link
+                href={accountPassword()}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-line-soft"
+            >
+                <KeyRound aria-hidden="true" className="size-4" />
+                Ganti kata sandi
+            </Link>
+            <button
+                type="button"
+                onClick={() => router.post(logout.url())}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-line-soft"
+            >
+                <LogOut aria-hidden="true" className="size-4" />
+                Keluar
+            </button>
+        </>
+    );
 
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-stone-100 text-stone-900">
-                <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
-                    <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
-                        <Link
-                            href={home()}
-                            className="text-lg font-semibold tracking-tight text-emerald-900"
-                        >
-                            {name}
-                        </Link>
+            <div className="min-h-screen lg:pl-60">
+                <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-white lg:flex">
+                    <Link href={home()} className="px-5 py-4">
+                        <Brand name={name} />
+                    </Link>
+                    <div className="px-3">{picker}</div>
 
-                        <nav
-                            aria-label="Menu utama"
-                            className="ml-4 hidden gap-1 md:flex"
-                        >
-                            {nav.map((i) => (
-                                <Link
-                                    key={i.href}
-                                    href={i.href}
-                                    aria-current={
-                                        isActive(i) ? 'page' : undefined
-                                    }
-                                    className={cn(
-                                        'rounded-lg px-3 py-2 text-sm font-medium',
-                                        isActive(i)
-                                            ? 'bg-emerald-50 text-emerald-900'
-                                            : 'text-stone-700 hover:bg-stone-100',
-                                    )}
-                                >
-                                    {i.label}
-                                </Link>
-                            ))}
-                        </nav>
-
-                        <div className="ml-auto flex items-center gap-2">
-                            {options.length > 0 && (
-                                <select
-                                    aria-label="Properti aktif"
-                                    value={currentProperty?.id ?? ''}
-                                    onChange={(e) =>
-                                        switchProperty(e.target.value)
-                                    }
-                                    className="min-h-11 max-w-44 rounded-lg border border-stone-300 bg-white px-2 text-sm"
-                                >
-                                    {options.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.name}
-                                        </option>
+                    <nav
+                        aria-label="Menu utama"
+                        className="mt-2 flex-1 overflow-y-auto px-3 pb-3"
+                    >
+                        {groups.map((g) => (
+                            <div key={g.group} className="mt-4">
+                                <p className="px-3 pb-1 text-xs font-medium text-ink-faint">
+                                    {g.group}
+                                </p>
+                                <ul className="space-y-0.5">
+                                    {g.items.map((i) => (
+                                        <li key={i.href}>
+                                            <Link
+                                                href={i.href}
+                                                aria-current={
+                                                    isActive(i)
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                className={cn(
+                                                    'flex min-h-10 items-center gap-3 rounded-full px-3 text-sm font-medium transition-colors',
+                                                    isActive(i)
+                                                        ? 'bg-ink text-white'
+                                                        : 'text-ink-soft hover:bg-line-soft hover:text-ink',
+                                                )}
+                                            >
+                                                <i.icon
+                                                    aria-hidden="true"
+                                                    className="size-[1.125rem]"
+                                                />
+                                                {i.label}
+                                            </Link>
+                                        </li>
                                     ))}
-                                </select>
-                            )}
-                            <details className="relative">
-                                <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100">
-                                    {user?.name}
-                                </summary>
-                                <div className="absolute right-0 mt-1 w-56 rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
-                                    <p className="px-3 py-2 text-xs text-stone-500">
-                                        {user?.email} · {user?.role}
-                                    </p>
-                                    <Link
-                                        href={accountPassword()}
-                                        className="block rounded-md px-3 py-2.5 text-sm hover:bg-stone-100"
-                                    >
-                                        Ganti kata sandi
-                                    </Link>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            router.post(logout.url())
-                                        }
-                                        className="block w-full cursor-pointer rounded-md px-3 py-2.5 text-left text-sm hover:bg-stone-100"
-                                    >
-                                        Keluar
-                                    </button>
-                                </div>
-                            </details>
+                                </ul>
+                            </div>
+                        ))}
+                    </nav>
+
+                    <details
+                        key={path}
+                        className="relative border-t border-line p-3"
+                    >
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-2 hover:bg-line-soft">
+                            <Initial name={user?.name} />
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                                {user?.name}
+                            </span>
+                            <ChevronsUpDown
+                                aria-hidden="true"
+                                className="size-4 text-ink-faint"
+                            />
+                        </summary>
+                        <div className="absolute inset-x-3 bottom-full mb-1 rounded-xl border border-line bg-white p-1 shadow-pop">
+                            {account}
                         </div>
+                    </details>
+                </aside>
+
+                <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white px-3 py-2 lg:hidden">
+                    <Link href={home()}>
+                        <Brand name={name} compact />
+                    </Link>
+                    <div className="ml-auto max-w-52 min-w-0 flex-1">
+                        {picker}
                     </div>
+                    <details key={path} className="relative">
+                        <summary
+                            aria-label={`Akun ${user?.name ?? ''}`}
+                            className="flex size-11 cursor-pointer list-none items-center justify-center"
+                        >
+                            <Initial name={user?.name} />
+                        </summary>
+                        <div className="absolute right-0 mt-1 w-60 rounded-xl border border-line bg-white p-1 shadow-pop">
+                            <p className="px-3 pt-2 text-sm font-medium">
+                                {user?.name}
+                            </p>
+                            {account}
+                        </div>
+                    </details>
                 </header>
 
                 <main
                     className={cn(
-                        'mx-auto space-y-4 px-4 pt-6 pb-28 md:pb-10',
-                        wide ? 'max-w-none' : 'max-w-6xl',
+                        'mx-auto space-y-5 px-4 pt-5 pb-28 lg:px-8 lg:pt-7 lg:pb-10',
+                        wide ? 'max-w-none' : 'max-w-[78rem]',
                     )}
                 >
                     <FlashMessages />
@@ -180,36 +291,32 @@ export default function AppLayout({
 
                 <nav
                     aria-label="Menu utama"
-                    className="fixed inset-x-0 bottom-0 z-20 flex border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+                    className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
                 >
                     {bottom.map((i) => (
                         <Link
                             key={i.href}
                             href={i.href}
                             aria-current={isActive(i) ? 'page' : undefined}
-                            className={cn(
-                                'flex min-h-14 flex-1 items-center justify-center px-1 text-center text-xs font-medium',
-                                isActive(i)
-                                    ? 'text-emerald-900'
-                                    : 'text-stone-600',
-                            )}
+                            className="flex-1"
                         >
-                            {i.label}
+                            <Tab
+                                icon={i.icon}
+                                label={i.label}
+                                active={isActive(i)}
+                            />
                         </Link>
                     ))}
                     {more.length > 0 && (
                         <details key={path} className="relative flex-1">
-                            <summary
-                                className={cn(
-                                    'flex min-h-14 cursor-pointer list-none items-center justify-center text-xs font-medium',
-                                    more.some(isActive)
-                                        ? 'text-emerald-900'
-                                        : 'text-stone-600',
-                                )}
-                            >
-                                Lainnya
+                            <summary className="cursor-pointer list-none">
+                                <Tab
+                                    icon={Menu}
+                                    label="Lainnya"
+                                    active={more.some(isActive)}
+                                />
                             </summary>
-                            <div className="absolute right-2 bottom-full mb-2 w-44 rounded-xl border border-stone-200 bg-white p-1 shadow-lg">
+                            <div className="absolute right-2 bottom-full mb-2 w-52 rounded-xl border border-line bg-white p-1 shadow-pop">
                                 {more.map((i) => (
                                     <Link
                                         key={i.href}
@@ -218,12 +325,16 @@ export default function AppLayout({
                                             isActive(i) ? 'page' : undefined
                                         }
                                         className={cn(
-                                            'block rounded-md px-3 py-3 text-sm',
+                                            'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm',
                                             isActive(i)
-                                                ? 'bg-emerald-50 text-emerald-900'
-                                                : 'text-stone-700 hover:bg-stone-100',
+                                                ? 'bg-ink text-white'
+                                                : 'hover:bg-line-soft',
                                         )}
                                     >
+                                        <i.icon
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
                                         {i.label}
                                     </Link>
                                 ))}
@@ -233,5 +344,45 @@ export default function AppLayout({
                 </nav>
             </div>
         </>
+    );
+}
+
+function Initial({ name }: { name?: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-peri text-sm font-semibold text-peri-ink"
+        >
+            {name?.charAt(0).toUpperCase()}
+        </span>
+    );
+}
+
+function Tab({
+    icon: Icon,
+    label,
+    active,
+}: {
+    icon: LucideIcon;
+    label: string;
+    active: boolean;
+}) {
+    return (
+        <span
+            className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium',
+                active ? 'text-ink' : 'text-ink-faint',
+            )}
+        >
+            <span
+                className={cn(
+                    'flex h-6 w-12 items-center justify-center rounded-full',
+                    active && 'bg-ink text-white',
+                )}
+            >
+                <Icon aria-hidden="true" className="size-4" />
+            </span>
+            {label}
+        </span>
     );
 }

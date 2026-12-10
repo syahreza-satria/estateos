@@ -1,5 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { Badge, Card, PageHeader } from '@/components/ui';
+import {
+    Badge,
+    LinkButton,
+    Notice,
+    PageHeader,
+    Panel,
+    table,
+} from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate } from '@/lib/dates';
 import { rupiah } from '@/lib/format';
@@ -42,171 +49,193 @@ export default function Dashboard({
     properties: PropertyRow[];
     pending: { reservations: number; cash: number };
 }) {
+    const rows: { label: string; value: (f: Figures) => string }[] = [
+        { label: 'Okupansi', value: (f) => percent(f.occupancy) },
+        {
+            label: 'Kamar terisi / kosong',
+            value: (f) => `${f.occupied} / ${f.empty}`,
+        },
+        { label: 'Perbaikan', value: (f) => String(f.repair) },
+        {
+            label: 'Check-in selesai',
+            value: (f) => `${f.check_ins.done} dari ${f.check_ins.total}`,
+        },
+        {
+            label: 'Check-out selesai',
+            value: (f) => `${f.check_outs.done} dari ${f.check_outs.total}`,
+        },
+        { label: 'Pendapatan', value: (f) => rupiah(f.revenue) },
+        { label: 'Uang diterima', value: (f) => rupiah(f.received) },
+        { label: 'Tunai belum disetor', value: (f) => rupiah(f.undeposited) },
+    ];
+
+    const money = [
+        {
+            label: 'Pendapatan hari ini',
+            value: rupiah(total.revenue),
+            hint: 'Nilai menginap malam ini',
+        },
+        {
+            label: 'Uang diterima hari ini',
+            value: rupiah(total.received),
+            hint: 'Semua metode',
+        },
+        {
+            label: 'Tunai belum disetor',
+            value: rupiah(total.undeposited),
+            hint: `Laci ${rupiah(total.drawer)} · belum diterima ${rupiah(total.unconfirmed)}`,
+        },
+        {
+            label: 'Okupansi malam ini',
+            value: percent(total.occupancy),
+            hint: `${total.sold} dari ${total.available} kamar terjual`,
+        },
+    ];
+
     return (
         <AppLayout title="Beranda">
             <PageHeader
                 title="Hari ini"
                 description={`${formatDate(date)} · semua properti`}
                 actions={
-                    <Link
-                        href={reports.index()}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium hover:bg-stone-50"
-                    >
+                    <LinkButton variant="secondary" href={reports.index()}>
                         Laporan
-                    </Link>
+                    </LinkButton>
                 }
             />
 
             {(pending.reservations > 0 || pending.cash > 0) && (
-                <Card className="border-amber-400 bg-amber-50">
-                    <h2 className="font-semibold text-amber-950">
-                        Menunggu tindakan Anda
-                    </h2>
-                    <div className="mt-1 flex flex-wrap gap-x-5 text-sm text-amber-950">
-                        {pending.reservations > 0 && (
-                            <Link
-                                href={reservations.index()}
-                                className="inline-flex min-h-11 items-center underline"
-                            >
-                                {pending.reservations} reservasi perlu
-                                persetujuan
-                            </Link>
-                        )}
-                        {pending.cash > 0 && (
-                            <Link
-                                href={shifts.index()}
-                                className="inline-flex min-h-11 items-center underline"
-                            >
-                                {pending.cash} setoran/void kas
-                            </Link>
-                        )}
-                    </div>
-                </Card>
+                <Notice className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <h2 className="font-semibold">Menunggu tindakan Anda</h2>
+                    {pending.reservations > 0 && (
+                        <Link
+                            href={reservations.index()}
+                            className="inline-flex min-h-11 items-center font-medium underline lg:min-h-8"
+                        >
+                            {pending.reservations} reservasi perlu persetujuan
+                        </Link>
+                    )}
+                    {pending.cash > 0 && (
+                        <Link
+                            href={shifts.index()}
+                            className="inline-flex min-h-11 items-center font-medium underline lg:min-h-8"
+                        >
+                            {pending.cash} setoran/void kas
+                        </Link>
+                    )}
+                </Notice>
             )}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <Stat
-                    label="Okupansi malam ini"
-                    value={percent(total.occupancy)}
-                    hint={`${total.sold} dari ${total.available} kamar terjual`}
-                />
-                <Stat
-                    label="Kamar terisi / kosong"
-                    value={`${total.occupied} / ${total.empty}`}
-                    hint={
-                        total.repair > 0
-                            ? `${total.repair} perbaikan`
-                            : 'Tidak ada perbaikan'
-                    }
-                />
-                <Stat
-                    label="Check-in / check-out"
-                    value={`${total.check_ins.done}/${total.check_ins.total} · ${total.check_outs.done}/${total.check_outs.total}`}
-                    hint="Selesai / dijadwalkan"
-                />
-                <Stat
-                    label="Pendapatan hari ini"
-                    value={rupiah(total.revenue)}
-                    hint="Nilai menginap malam ini"
-                />
-                <Stat
-                    label="Uang diterima hari ini"
-                    value={rupiah(total.received)}
-                    hint="Semua metode"
-                />
-                <Stat
-                    label="Tunai belum disetor"
-                    value={rupiah(total.undeposited)}
-                    hint={`Laci ${rupiah(total.drawer)} · belum diterima ${rupiah(total.unconfirmed)}`}
-                />
-            </div>
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line xl:grid-cols-4">
+                {money.map((m) => (
+                    <div key={m.label} className="min-w-0 bg-white p-4 sm:p-5">
+                        <dt className="text-sm text-ink-soft">{m.label}</dt>
+                        <dd className="mt-1 text-xl font-medium tracking-[-0.02em] break-words sm:text-2xl">
+                            {m.value}
+                        </dd>
+                        <dd className="mt-1 text-xs text-ink-faint">
+                            {m.hint}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
 
-            <section aria-labelledby="per-properti" className="space-y-3">
-                <h2 id="per-properti" className="text-lg font-semibold">
-                    Per properti
-                </h2>
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <Panel id="per-properti" title="Per properti">
+                <div className="hidden overflow-x-auto lg:block">
+                    <table className={table.table}>
+                        <thead className={table.head}>
+                            <tr>
+                                <th className={table.th}>
+                                    <span className="sr-only">Ukuran</span>
+                                </th>
+                                {properties.map((p) => (
+                                    <th
+                                        key={p.id}
+                                        scope="col"
+                                        className={`${table.th} text-right text-sm text-ink`}
+                                    >
+                                        {p.name}
+                                        <span className="mt-1 block">
+                                            <ShiftBadge open={p.shift_open} />
+                                        </span>
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className={table.body}>
+                            {rows.map((row) => (
+                                <tr key={row.label}>
+                                    <th
+                                        scope="row"
+                                        className="px-5 py-3 font-normal text-ink-soft"
+                                    >
+                                        {row.label}
+                                    </th>
+                                    {properties.map((p) => (
+                                        <td
+                                            key={p.id}
+                                            className={`${table.td} text-right font-medium whitespace-nowrap`}
+                                        >
+                                            {row.value(p)}
+                                            {row.label === 'Okupansi' && (
+                                                <Bar value={p.occupancy} />
+                                            )}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <ul className="divide-y divide-line lg:hidden">
                     {properties.map((p) => (
-                        <Card key={p.id}>
+                        <li key={p.id} className="p-4">
                             <div className="flex items-start justify-between gap-2">
                                 <h3 className="font-semibold">{p.name}</h3>
-                                <Badge tone={p.shift_open ? 'green' : 'stone'}>
-                                    {p.shift_open
-                                        ? 'Shift buka'
-                                        : 'Shift tutup'}
-                                </Badge>
+                                <ShiftBadge open={p.shift_open} />
                             </div>
-                            <p className="mt-2 text-2xl font-semibold">
-                                {percent(p.occupancy)}
-                            </p>
-                            <div
-                                className="mt-1 h-2 overflow-hidden rounded-full bg-stone-200"
-                                aria-hidden="true"
-                            >
-                                <div
-                                    className="h-full bg-emerald-700"
-                                    style={{ width: `${p.occupancy}%` }}
-                                />
-                            </div>
+                            <Bar value={p.occupancy} />
                             <dl className="mt-3 space-y-1 text-sm">
-                                <Line
-                                    label="Terisi / kosong"
-                                    value={`${p.occupied} / ${p.empty}`}
-                                />
-                                <Line
-                                    label="Check-in"
-                                    value={`${p.check_ins.done} dari ${p.check_ins.total}`}
-                                />
-                                <Line
-                                    label="Check-out"
-                                    value={`${p.check_outs.done} dari ${p.check_outs.total}`}
-                                />
-                                <Line
-                                    label="Pendapatan"
-                                    value={rupiah(p.revenue)}
-                                />
-                                <Line
-                                    label="Uang diterima"
-                                    value={rupiah(p.received)}
-                                />
-                                <Line
-                                    label="Tunai belum disetor"
-                                    value={rupiah(p.undeposited)}
-                                />
+                                {rows.map((row) => (
+                                    <div
+                                        key={row.label}
+                                        className="flex justify-between gap-3"
+                                    >
+                                        <dt className="text-ink-soft">
+                                            {row.label}
+                                        </dt>
+                                        <dd className="font-medium whitespace-nowrap">
+                                            {row.value(p)}
+                                        </dd>
+                                    </div>
+                                ))}
                             </dl>
-                        </Card>
+                        </li>
                     ))}
-                </div>
-            </section>
+                </ul>
+            </Panel>
         </AppLayout>
     );
 }
 
-function Stat({
-    label,
-    value,
-    hint,
-}: {
-    label: string;
-    value: string;
-    hint: string;
-}) {
+function ShiftBadge({ open }: { open: boolean }) {
     return (
-        <Card className="min-w-0">
-            <p className="text-sm text-stone-600">{label}</p>
-            <p className="mt-1 text-xl font-semibold break-words sm:text-2xl">
-                {value}
-            </p>
-            <p className="mt-1 text-xs text-stone-500">{hint}</p>
-        </Card>
+        <Badge tone={open ? 'green' : 'stone'}>
+            {open ? 'Shift buka' : 'Shift tutup'}
+        </Badge>
     );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+function Bar({ value }: { value: number }) {
     return (
-        <div className="flex justify-between gap-3">
-            <dt className="text-stone-600">{label}</dt>
-            <dd className="font-medium whitespace-nowrap">{value}</dd>
-        </div>
+        <span
+            aria-hidden="true"
+            className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-line-soft"
+        >
+            <span
+                className="block h-full rounded-full bg-action"
+                style={{ width: `${value}%` }}
+            />
+        </span>
     );
 }

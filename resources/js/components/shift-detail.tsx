@@ -1,11 +1,14 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 import {
     Badge,
     Button,
     Card,
+    Empty,
     Field,
     Input,
+    Notice,
+    Panel,
     Select,
     Textarea,
 } from '@/components/ui';
@@ -88,138 +91,146 @@ export function ShiftDetail({
     const s = shift.summary;
 
     return (
-        <>
-            <Card>
-                <div className="flex flex-wrap items-center gap-3 text-sm text-stone-600">
-                    <Badge tone={shift.is_open ? 'green' : 'stone'}>
-                        {shift.is_open ? 'Terbuka' : 'Ditutup'}
-                    </Badge>
-                    <span>
-                        Dibuka {shift.opened_at} oleh {shift.opened_by}
-                        {shift.closed_at &&
-                            ` · ditutup ${shift.closed_at} oleh ${shift.closed_by}`}
-                    </span>
-                </div>
-                <dl className="mt-3 space-y-1 text-sm">
-                    <Line label="Modal awal" value={rupiah(s.opening)} />
-                    <Line
-                        label="Pembayaran tunai"
-                        value={`+ ${rupiah(s.cash_payments)}`}
-                    />
-                    {s.returned > 0 && (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0 space-y-5 xl:col-start-2 xl:row-start-1">
+                <Card>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                        <Badge tone={shift.is_open ? 'green' : 'stone'}>
+                            {shift.is_open ? 'Terbuka' : 'Ditutup'}
+                        </Badge>
+                        <span>
+                            Dibuka {shift.opened_at} oleh {shift.opened_by}
+                            {shift.closed_at &&
+                                ` · ditutup ${shift.closed_at} oleh ${shift.closed_by}`}
+                        </span>
+                    </div>
+                    <dl className="mt-4 space-y-1.5 text-sm">
+                        <Line label="Modal awal" value={rupiah(s.opening)} />
                         <Line
-                            label="Kas kembali (void)"
-                            value={`+ ${rupiah(s.returned)}`}
+                            label="Pembayaran tunai"
+                            value={`+ ${rupiah(s.cash_payments)}`}
                         />
-                    )}
-                    <Line
-                        label="Pengeluaran"
-                        value={`− ${rupiah(s.expenses)}`}
-                    />
-                    <Line label="Setoran" value={`− ${rupiah(s.deposits)}`} />
-                    {s.refunds > 0 && (
+                        {s.returned > 0 && (
+                            <Line
+                                label="Kas kembali (void)"
+                                value={`+ ${rupiah(s.returned)}`}
+                            />
+                        )}
                         <Line
-                            label="Pengembalian void pembayaran"
-                            value={`− ${rupiah(s.refunds)}`}
+                            label="Pengeluaran"
+                            value={`− ${rupiah(s.expenses)}`}
                         />
-                    )}
-                    <Line
-                        label="Kas seharusnya di laci"
-                        value={rupiah(s.expected)}
-                        strong
-                    />
-                    {shift.counted_cash !== null && (
-                        <>
+                        <Line
+                            label="Setoran"
+                            value={`− ${rupiah(s.deposits)}`}
+                        />
+                        {s.refunds > 0 && (
                             <Line
-                                label="Kas dihitung"
-                                value={rupiah(shift.counted_cash)}
+                                label="Pengembalian void pembayaran"
+                                value={`− ${rupiah(s.refunds)}`}
                             />
-                            <Line
-                                label="Selisih"
-                                value={rupiah(shift.difference)}
-                                strong
-                            />
-                        </>
+                        )}
+                        <Line
+                            label="Kas seharusnya di laci"
+                            value={rupiah(s.expected)}
+                            strong
+                        />
+                        {shift.counted_cash !== null && (
+                            <>
+                                <Line
+                                    label="Kas dihitung"
+                                    value={rupiah(shift.counted_cash)}
+                                />
+                                <Line
+                                    label="Selisih"
+                                    value={rupiah(shift.difference)}
+                                    strong
+                                />
+                            </>
+                        )}
+                    </dl>
+                    {shift.note && (
+                        <Notice className="mt-3">Catatan: {shift.note}</Notice>
                     )}
-                </dl>
-                {shift.note && (
-                    <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                        Catatan: {shift.note}
-                    </p>
+                    {Object.keys(s.noncash).length > 0 && (
+                        <p className="mt-3 text-sm text-ink-faint">
+                            Non-tunai (tidak masuk laci):{' '}
+                            {Object.entries(s.noncash)
+                                .map(
+                                    ([m, v]) =>
+                                        `${noncashLabel[m] ?? m} ${rupiah(v)}`,
+                                )
+                                .join(' · ')}
+                        </p>
+                    )}
+                </Card>
+
+                {shift.is_open && (
+                    <CloseForm shiftId={shift.id} expected={s.expected} />
                 )}
-                {Object.keys(s.noncash).length > 0 && (
-                    <p className="mt-3 text-sm text-stone-600">
-                        Non-tunai (tidak masuk laci):{' '}
-                        {Object.entries(s.noncash)
-                            .map(
-                                ([m, v]) =>
-                                    `${noncashLabel[m] ?? m} ${rupiah(v)}`,
-                            )
-                            .join(' · ')}
-                    </p>
+            </div>
+
+            <div className="min-w-0 space-y-5 xl:col-start-1 xl:row-start-1">
+                {shift.is_open && (
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                        <ExpenseForm shiftId={shift.id} />
+                        <DepositForm
+                            shiftId={shift.id}
+                            methods={depositMethods}
+                        />
+                    </div>
                 )}
-            </Card>
 
-            {shift.is_open && (
-                <div className="grid gap-3 md:grid-cols-2">
-                    <ExpenseForm shiftId={shift.id} />
-                    <DepositForm shiftId={shift.id} methods={depositMethods} />
-                </div>
-            )}
+                <Entries
+                    title="Pengeluaran"
+                    rows={shift.expenses}
+                    isOwner={isOwner}
+                    routes={cashExpenses}
+                />
+                <Entries
+                    title="Setoran kas"
+                    rows={shift.deposits}
+                    isOwner={isOwner}
+                    routes={cashDeposits}
+                    confirmUrl={(id) => cashDeposits.confirm.url(id)}
+                />
 
-            <Entries
-                title="Pengeluaran"
-                rows={shift.expenses}
-                isOwner={isOwner}
-                routes={cashExpenses}
-            />
-            <Entries
-                title="Setoran kas"
-                rows={shift.deposits}
-                isOwner={isOwner}
-                routes={cashDeposits}
-                confirmUrl={(id) => cashDeposits.confirm.url(id)}
-            />
-
-            <Section title="Pembayaran">
-                {shift.payments.length === 0 ? (
-                    <p className="text-sm text-stone-600">
-                        Belum ada pembayaran.
-                    </p>
-                ) : (
-                    <ul className="divide-y divide-stone-200 text-sm">
-                        {shift.payments.map((p) => (
-                            <li key={p.id} className="py-2">
-                                <Link
-                                    href={reservations.show(p.reservation_id)}
-                                    className="flex justify-between gap-3 hover:underline"
-                                >
-                                    <span>
-                                        {p.receipt_number} · {p.guest} ·{' '}
-                                        {p.method}
-                                    </span>
-                                    <span className="font-medium whitespace-nowrap">
-                                        {rupiah(p.amount)}
-                                    </span>
-                                </Link>
-                                {p.voided && (
-                                    <Badge tone="red">
-                                        {p.returned_here && !p.received_here
-                                            ? 'Dikembalikan di shift ini'
-                                            : 'Void'}
-                                        : {p.void_reason}
-                                    </Badge>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </Section>
-
-            {shift.is_open && (
-                <CloseForm shiftId={shift.id} expected={s.expected} />
-            )}
-        </>
+                <Panel title="Pembayaran">
+                    {shift.payments.length === 0 ? (
+                        <Empty>Belum ada pembayaran.</Empty>
+                    ) : (
+                        <ul className="divide-y divide-line-soft px-4 text-sm sm:px-5">
+                            {shift.payments.map((p) => (
+                                <li key={p.id} className="py-3">
+                                    <Link
+                                        href={reservations.show(
+                                            p.reservation_id,
+                                        )}
+                                        className="flex justify-between gap-3 hover:underline"
+                                    >
+                                        <span>
+                                            {p.receipt_number} · {p.guest} ·{' '}
+                                            {p.method}
+                                        </span>
+                                        <span className="font-medium whitespace-nowrap">
+                                            {rupiah(p.amount)}
+                                        </span>
+                                    </Link>
+                                    {p.voided && (
+                                        <Badge tone="red">
+                                            {p.returned_here && !p.received_here
+                                                ? 'Dikembalikan di shift ini'
+                                                : 'Void'}
+                                            : {p.void_reason}
+                                        </Badge>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
+            </div>
+        </div>
     );
 }
 
@@ -234,20 +245,11 @@ function Line({
 }) {
     return (
         <div
-            className={`flex justify-between gap-3 ${strong ? 'border-t border-stone-300 pt-1 font-semibold' : ''}`}
+            className={`flex justify-between gap-3 ${strong ? 'border-t border-line pt-2 font-semibold' : 'text-ink-soft'}`}
         >
             <dt>{label}</dt>
             <dd className="whitespace-nowrap">{value}</dd>
         </div>
-    );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <section className="space-y-2">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <Card>{children}</Card>
-        </section>
     );
 }
 
@@ -276,31 +278,31 @@ function Entries({
     };
 
     return (
-        <Section title={title}>
+        <Panel title={title}>
             {rows.length === 0 ? (
-                <p className="text-sm text-stone-600">Belum ada.</p>
+                <Empty>Belum ada.</Empty>
             ) : (
-                <ul className="divide-y divide-stone-200 text-sm">
+                <ul className="divide-y divide-line-soft px-4 text-sm sm:px-5">
                     {rows.map((r) => (
-                        <li key={r.id} className="py-2">
+                        <li key={r.id} className="py-3">
                             <div className="flex justify-between gap-3">
                                 <span
                                     className={
                                         r.voided
-                                            ? 'text-stone-500 line-through'
+                                            ? 'text-ink-faint line-through'
                                             : ''
                                     }
                                 >
                                     {r.description}
                                     {r.by && (
-                                        <span className="text-stone-500">
+                                        <span className="text-ink-faint">
                                             {' '}
                                             · {r.by}
                                         </span>
                                     )}
                                 </span>
                                 <span
-                                    className={`font-medium whitespace-nowrap ${r.voided ? 'text-stone-500 line-through' : ''}`}
+                                    className={`font-medium whitespace-nowrap ${r.voided ? 'text-ink-faint line-through' : ''}`}
                                 >
                                     {rupiah(r.amount)}
                                 </span>
@@ -336,7 +338,7 @@ function Entries({
                                     !r.received_by &&
                                     !r.void_requested && (
                                         <Button
-                                            className="min-h-9 px-3"
+                                            size="sm"
                                             onClick={() =>
                                                 post(confirmUrl(r.id))
                                             }
@@ -347,7 +349,7 @@ function Entries({
                                 {isOwner && r.void_requested && (
                                     <>
                                         <Button
-                                            className="min-h-9 px-3"
+                                            size="sm"
                                             onClick={() =>
                                                 post(
                                                     routes.voidApprove.url(
@@ -360,7 +362,7 @@ function Entries({
                                         </Button>
                                         <Button
                                             variant="secondary"
-                                            className="min-h-9 px-3"
+                                            size="sm"
                                             onClick={() =>
                                                 post(
                                                     routes.voidReject.url(r.id),
@@ -375,8 +377,8 @@ function Entries({
                                     !r.void_requested &&
                                     !r.received_by && (
                                         <Button
-                                            variant="ghost"
-                                            className="min-h-9 px-3 text-red-700"
+                                            variant="danger"
+                                            size="sm"
                                             onClick={() => voidEntry(r)}
                                         >
                                             Void
@@ -387,7 +389,7 @@ function Entries({
                     ))}
                 </ul>
             )}
-        </Section>
+        </Panel>
     );
 }
 
@@ -405,7 +407,7 @@ function ExpenseForm({ shiftId }: { shiftId: number }) {
     return (
         <Card>
             <form onSubmit={submit} className="space-y-3">
-                <h3 className="font-medium">Catat pengeluaran</h3>
+                <h3 className="font-semibold">Catat pengeluaran</h3>
                 <Field
                     label="Keterangan (mis. beli galon)"
                     htmlFor="expense-desc"
@@ -436,7 +438,11 @@ function ExpenseForm({ shiftId }: { shiftId: number }) {
                         }
                     />
                 </Field>
-                <Button type="submit" disabled={form.processing}>
+                <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={form.processing}
+                >
                     Catat pengeluaran
                 </Button>
             </form>
@@ -464,7 +470,7 @@ function DepositForm({
     return (
         <Card>
             <form onSubmit={submit} className="space-y-3">
-                <h3 className="font-medium">Setor kas</h3>
+                <h3 className="font-semibold">Setor kas</h3>
                 <Field
                     label="Cara setor"
                     htmlFor="deposit-method"
@@ -512,7 +518,11 @@ function DepositForm({
                         }
                     />
                 </Field>
-                <Button type="submit" disabled={form.processing}>
+                <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={form.processing}
+                >
                     Catat setoran
                 </Button>
             </form>
@@ -545,8 +555,8 @@ function CloseForm({
     };
 
     return (
-        <Section title="Tutup shift">
-            <form onSubmit={submit} className="max-w-lg space-y-3">
+        <Panel title="Tutup shift">
+            <form onSubmit={submit} className="space-y-3 p-4 sm:p-5">
                 <Field
                     label="Uang tunai di laci (hitung fisik)"
                     htmlFor="counted"
@@ -568,7 +578,7 @@ function CloseForm({
                 {difference !== null && (
                     <p
                         role="status"
-                        className={`text-sm font-medium ${difference === 0 ? 'text-emerald-800' : 'text-red-700'}`}
+                        className={`text-sm font-medium ${difference === 0 ? 'text-mint-ink' : 'text-danger'}`}
                     >
                         {difference === 0
                             ? 'Cocok, tidak ada selisih.'
@@ -591,6 +601,6 @@ function CloseForm({
                     Tutup shift
                 </Button>
             </form>
-        </Section>
+        </Panel>
     );
 }

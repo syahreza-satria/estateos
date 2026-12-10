@@ -34,7 +34,7 @@ export default function PropertiesIndex({
             />
             {rows.length === 0 ? (
                 <Card>
-                    <p className="text-stone-600">Belum ada properti.</p>
+                    <p className="text-ink-soft">Belum ada properti.</p>
                 </Card>
             ) : (
                 <ul className="grid gap-3 md:grid-cols-2">
@@ -42,10 +42,10 @@ export default function PropertiesIndex({
                         <li key={p.id}>
                             <Link
                                 href={properties.show(p.id)}
-                                className="block rounded-xl border border-stone-200 bg-white p-4 shadow-xs hover:border-emerald-700 sm:p-5"
+                                className="block rounded-2xl border border-line bg-white p-4 hover:border-ink sm:p-5"
                             >
                                 <div className="flex items-start justify-between gap-2">
-                                    <h2 className="text-lg font-semibold text-stone-900">
+                                    <h2 className="text-base font-semibold text-ink">
                                         {p.name}
                                     </h2>
                                     <Badge
@@ -54,13 +54,13 @@ export default function PropertiesIndex({
                                         {p.is_active ? 'Aktif' : 'Nonaktif'}
                                     </Badge>
                                 </div>
-                                <p className="mt-1 text-sm text-stone-600">
+                                <p className="mt-1 text-sm text-ink-soft">
                                     {p.type === 'hotel'
                                         ? 'Hotel'
                                         : 'Guesthouse'}
                                     {p.address ? ` · ${p.address}` : ''}
                                 </p>
-                                <p className="mt-3 text-sm text-stone-700">
+                                <p className="mt-3 text-sm text-ink-soft">
                                     {p.rooms_count} kamar · {p.room_types_count}{' '}
                                     tipe kamar
                                 </p>

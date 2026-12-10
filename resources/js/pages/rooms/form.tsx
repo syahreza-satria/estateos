@@ -58,7 +58,7 @@ export default function RoomForm({
             />
             <Card className="max-w-lg">
                 {roomTypes.length === 0 ? (
-                    <p className="text-stone-700">
+                    <p className="text-ink-soft">
                         Buat minimal satu tipe kamar sebelum menambah kamar.
                     </p>
                 ) : (
