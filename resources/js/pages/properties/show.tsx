@@ -1,0 +1,295 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { Badge, Button, Card, LinkButton, PageHeader } from '@/components/ui';
+import AppLayout from '@/layouts/app-layout';
+import { rupiah } from '@/lib/format';
+import properties from '@/routes/properties';
+import propertyRoomTypes from '@/routes/properties/room-types';
+import propertyRooms from '@/routes/properties/rooms';
+import roomTypeRoutes from '@/routes/room-types';
+import roomRoutes from '@/routes/rooms';
+
+type Property = {
+    id: number;
+    name: string;
+    type: string;
+    address: string | null;
+    checkin_time: string;
+    checkout_time: string;
+    tax_percent: number;
+    service_percent: number;
+    price_includes_tax: boolean;
+    discount_limit_percent: number;
+    is_active: boolean;
+};
+type RoomType = {
+    id: number;
+    name: string;
+    capacity: number;
+    base_rate: number;
+    rooms_count: number;
+};
+type Room = {
+    id: number;
+    number: string;
+    floor: number | null;
+    status: string;
+    room_type: string;
+};
+
+const statusTone = {
+    siap: 'green',
+    terisi: 'amber',
+    perbaikan: 'red',
+} as const;
+
+export default function PropertyShow({
+    property,
+    roomTypes,
+    rooms,
+}: {
+    property: Property;
+    roomTypes: RoomType[];
+    rooms: Room[];
+}) {
+    const isOwner = usePage().props.auth.user?.is_owner;
+
+    const remove = (url: string, what: string) => {
+        if (window.confirm(`Hapus ${what}?`)) {
+            router.delete(url, { preserveScroll: true });
+        }
+    };
+
+    return (
+        <AppLayout title={property.name}>
+            <PageHeader
+                title={property.name}
+                description={`${property.type === 'hotel' ? 'Hotel' : 'Guesthouse'}${property.address ? ` · ${property.address}` : ''}`}
+                actions={
+                    isOwner && (
+                        <LinkButton
+                            variant="secondary"
+                            href={properties.edit(property.id)}
+                        >
+                            Ubah properti
+                        </LinkButton>
+                    )
+                }
+            />
+
+            <Card>
+                <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                    <div>
+                        <dt className="text-stone-500">Check-in</dt>
+                        <dd className="font-medium">{property.checkin_time}</dd>
+                    </div>
+                    <div>
+                        <dt className="text-stone-500">Check-out</dt>
+                        <dd className="font-medium">
+                            {property.checkout_time}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-stone-500">Pajak</dt>
+                        <dd className="font-medium">
+                            {property.tax_percent}%{' '}
+                            {property.price_includes_tax
+                                ? '(sudah termasuk harga)'
+                                : '(ditambahkan)'}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt className="text-stone-500">Service</dt>
+                        <dd className="font-medium">
+                            {property.service_percent}%
+                        </dd>
+                    </div>
+                </dl>
+            </Card>
+
+            <section aria-labelledby="tipe-kamar" className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                    <h2 id="tipe-kamar" className="text-lg font-semibold">
+                        Tipe kamar
+                    </h2>
+                    {isOwner && (
+                        <LinkButton
+                            variant="secondary"
+                            href={propertyRoomTypes.create(property.id)}
+                        >
+                            Tambah tipe
+                        </LinkButton>
+                    )}
+                </div>
+                <Card className="overflow-x-auto p-0 sm:p-0">
+                    <table className="w-full min-w-[32rem] text-left text-sm">
+                        <thead className="border-b border-stone-200 text-stone-500">
+                            <tr>
+                                <th className="px-4 py-3 font-medium">Nama</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Kapasitas
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Harga dasar
+                                </th>
+                                <th className="px-4 py-3 font-medium">Kamar</th>
+                                {isOwner && (
+                                    <th className="px-4 py-3">
+                                        <span className="sr-only">Aksi</span>
+                                    </th>
+                                )}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                            {roomTypes.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={5}
+                                        className="px-4 py-6 text-stone-500"
+                                    >
+                                        Belum ada tipe kamar.
+                                    </td>
+                                </tr>
+                            )}
+                            {roomTypes.map((t) => (
+                                <tr key={t.id}>
+                                    <td className="px-4 py-3 font-medium">
+                                        {t.name}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {t.capacity} orang
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {rupiah(t.base_rate)}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {t.rooms_count}
+                                    </td>
+                                    {isOwner && (
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <Link
+                                                href={roomTypeRoutes.edit(t.id)}
+                                                className="mr-3 text-emerald-800 underline"
+                                            >
+                                                Ubah
+                                            </Link>
+                                            <Button
+                                                variant="ghost"
+                                                className="min-h-9 px-2 text-red-700"
+                                                onClick={() =>
+                                                    remove(
+                                                        roomTypeRoutes.destroy.url(
+                                                            t.id,
+                                                        ),
+                                                        `tipe ${t.name}`,
+                                                    )
+                                                }
+                                            >
+                                                Hapus
+                                            </Button>
+                                        </td>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </Card>
+            </section>
+
+            <section aria-labelledby="kamar" className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                    <h2 id="kamar" className="text-lg font-semibold">
+                        Kamar ({rooms.length})
+                    </h2>
+                    {isOwner && (
+                        <LinkButton
+                            variant="secondary"
+                            href={propertyRooms.create(property.id)}
+                        >
+                            Tambah kamar
+                        </LinkButton>
+                    )}
+                </div>
+                <Card className="overflow-x-auto p-0 sm:p-0">
+                    <table className="w-full min-w-[32rem] text-left text-sm">
+                        <thead className="border-b border-stone-200 text-stone-500">
+                            <tr>
+                                <th className="px-4 py-3 font-medium">Nomor</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Lantai
+                                </th>
+                                <th className="px-4 py-3 font-medium">Tipe</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
+                                {isOwner && (
+                                    <th className="px-4 py-3">
+                                        <span className="sr-only">Aksi</span>
+                                    </th>
+                                )}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100">
+                            {rooms.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={5}
+                                        className="px-4 py-6 text-stone-500"
+                                    >
+                                        Belum ada kamar.
+                                    </td>
+                                </tr>
+                            )}
+                            {rooms.map((r) => (
+                                <tr key={r.id}>
+                                    <td className="px-4 py-3 font-medium">
+                                        {r.number}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        {r.floor ?? '-'}
+                                    </td>
+                                    <td className="px-4 py-3">{r.room_type}</td>
+                                    <td className="px-4 py-3">
+                                        <Badge
+                                            tone={
+                                                statusTone[
+                                                    r.status as keyof typeof statusTone
+                                                ] ?? 'stone'
+                                            }
+                                        >
+                                            {r.status.charAt(0).toUpperCase() +
+                                                r.status.slice(1)}
+                                        </Badge>
+                                    </td>
+                                    {isOwner && (
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <Link
+                                                href={roomRoutes.edit(r.id)}
+                                                className="mr-3 text-emerald-800 underline"
+                                            >
+                                                Ubah
+                                            </Link>
+                                            <Button
+                                                variant="ghost"
+                                                className="min-h-9 px-2 text-red-700"
+                                                onClick={() =>
+                                                    remove(
+                                                        roomRoutes.destroy.url(
+                                                            r.id,
+                                                        ),
+                                                        `kamar ${r.number}`,
+                                                    )
+                                                }
+                                            >
+                                                Hapus
+                                            </Button>
+                                        </td>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </Card>
+            </section>
+        </AppLayout>
+    );
+}
