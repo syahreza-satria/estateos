@@ -6,6 +6,8 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
+    // Kamis; dibekukan agar batas minggu dan bulan tidak bergantung hari test dijalankan.
+    $this->travelTo('2026-12-10 09:00:00');
     $this->seed(RoleSeeder::class);
 });
 
@@ -33,17 +35,55 @@ test('blok yang mulai sebelum rentang tetapi masih berlangsung ikut tampil', fun
     $this->actingAs(receptionist($p))->get(route('calendar'))->assertInertia(fn ($page) => $page->has('stays', 1));
 });
 
-test('rentang dapat digeser lewat parameter start', function () {
+test('tampilan awal adalah bulan ini, dari tanggal 1 sampai akhir bulan', function () {
+    $p = propertyWithRooms(1);
+
+    $this->actingAs(receptionist($p))->get(route('calendar'))->assertInertia(fn ($page) => $page
+        ->where('view', 'bulan')->where('start', '2026-12-01')->where('days', 31));
+});
+
+test('tampilan minggu dimulai hari Senin dan berisi tujuh hari', function () {
+    $p = propertyWithRooms(2);
+    book(roomNumber($p, '101'), inDays(3), inDays(4), 'Minggu Ini'); // Minggu 13 Des
+    book(roomNumber($p, '102'), inDays(4), inDays(5), 'Minggu Depan'); // Senin 14 Des
+
+    $this->actingAs(receptionist($p))->get(route('calendar', ['view' => 'minggu']))->assertInertia(fn ($page) => $page
+        ->where('start', '2026-12-07')->where('days', 7)
+        ->has('stays', 1)->where('stays.0.guest', 'Minggu Ini'));
+});
+
+test('tampilan hari memuat yang datang, pulang, dan yang lewat jadwal check-out', function () {
+    $p = propertyWithRooms(4);
+    book(roomNumber($p, '101'), inDays(0), inDays(2), 'Datang');
+    book(roomNumber($p, '102'), inDays(-2), inDays(0), 'Pulang');
+    $late = book(roomNumber($p, '103'), inDays(-4), inDays(-2), 'Lewat Jadwal');
+    $late->forceFill(['status' => ReservationStatus::Menginap])->save();
+    book(roomNumber($p, '104'), inDays(1), inDays(2), 'Besok');
+    $staff = receptionist($p);
+
+    $this->actingAs($staff)->get(route('calendar', ['view' => 'hari']))->assertInertia(fn ($page) => $page
+        ->where('start', '2026-12-10')->where('days', 1)
+        ->where('stays', fn ($stays) => collect($stays)->pluck('guest')->sort()->values()->all() === ['Datang', 'Lewat Jadwal', 'Pulang']));
+
+    // Tamu lewat jadwal hanya ikut di daftar hari ini, bukan di tanggal lain.
+    $this->get(route('calendar', ['view' => 'hari', 'date' => '2026-12-11']))->assertInertia(fn ($page) => $page
+        ->where('stays', fn ($stays) => collect($stays)->pluck('guest')->sort()->values()->all() === ['Besok', 'Datang']));
+});
+
+test('bulan lain dibuka lewat parameter date; tanggal tidak sah kembali ke hari ini', function () {
     $p = propertyWithRooms(1);
     book(roomNumber($p, '101'), inDays(40), inDays(42), 'Bulan Depan');
     $staff = receptionist($p);
 
     $this->actingAs($staff)->get(route('calendar'))->assertInertia(fn ($page) => $page->has('stays', 0));
-    $this->get(route('calendar', ['start' => inDays(35)->toDateString()]))->assertInertia(fn ($page) => $page
-        ->where('start', inDays(35)->toDateString())->has('stays', 1));
+    $this->get(route('calendar', ['date' => '2027-01-20']))->assertInertia(fn ($page) => $page
+        ->where('start', '2027-01-01')->where('days', 31)->has('stays', 1));
+    $this->get(route('calendar', ['view' => 'entah', 'date' => '2027-13-45']))->assertInertia(fn ($page) => $page
+        ->where('view', 'bulan')->where('start', '2026-12-01'));
 });
 
 test('kalender 50 kamar x 31 hari cepat dan jumlah query tetap kecil', function () {
+    $this->travelTo('2026-12-01 09:00:00');
     $p = propertyWithRooms(50);
     $svc = app(BookingService::class);
     $rooms = $p->rooms()->get();

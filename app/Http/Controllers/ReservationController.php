@@ -107,8 +107,13 @@ class ReservationController extends Controller
             return back()->withErrors(['room_id' => $e->getMessage()])->withInput();
         }
 
-        return to_route('calendar', ['start' => $request->checkIn()->subDay()->toDateString()])
-            ->with('success', "Reservasi #{$reservation->id} berhasil dibuat.");
+        // Booking dari kalender kembali ke tampilan yang sedang dipakai.
+        parse_str((string) parse_url(url()->previous(), PHP_URL_QUERY), $previous);
+
+        return to_route('calendar', array_filter([
+            'view' => in_array($previous['view'] ?? null, ['hari', 'minggu'], true) ? $previous['view'] : null,
+            'date' => $request->checkIn()->toDateString(),
+        ]))->with('success', "Reservasi #{$reservation->id} berhasil dibuat.");
     }
 
     public function show(Request $request, Reservation $reservation, FolioService $folio): Response

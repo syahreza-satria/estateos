@@ -298,12 +298,7 @@ export default function ReservationShow({
                         actions={
                             <Link
                                 href={calendar.url({
-                                    query: {
-                                        start: addDays(
-                                            stays[0]?.check_in ?? '',
-                                            -1,
-                                        ),
-                                    },
+                                    query: { date: stays[0]?.check_in ?? '' },
                                 })}
                                 className={`text-sm ${textLink}`}
                             >

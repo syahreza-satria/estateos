@@ -3,37 +3,48 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ReservationSource;
+use App\Enums\ReservationStatus;
 use App\Models\ReservationRoom;
 use App\Models\Room;
 use App\Support\CurrentProperty;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CalendarController extends Controller
 {
-    public const DAYS = 31;
+    /** Hari ini (daftar per kamar), minggu Senin–Minggu, atau satu bulan kalender. */
+    public const VIEWS = ['hari', 'minggu', 'bulan'];
 
     public function __invoke(Request $request): Response
     {
         $property = CurrentProperty::get($request);
+        $today = CarbonImmutable::today();
 
-        $start = CarbonImmutable::today();
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('start'))) {
-            $start = CarbonImmutable::parse((string) $request->query('start'))->startOfDay();
-        }
-        $end = $start->addDays(self::DAYS);
+        $view = $request->query('view');
+        $view = in_array($view, self::VIEWS, true) ? $view : 'bulan';
+        $date = $this->date((string) $request->query('date')) ?? $today;
+
+        [$start, $days] = match ($view) {
+            'hari' => [$date, 1],
+            'minggu' => [$date->startOfWeek(CarbonInterface::MONDAY), 7],
+            default => [$date->startOfMonth(), $date->daysInMonth],
+        };
+        $end = $start->addDays($days);
+
+        $period = [
+            'view' => $view,
+            'start' => $start->toDateString(),
+            'days' => $days,
+            'today' => $today->toDateString(),
+            'sources' => ReservationSource::options(),
+        ];
 
         if (! $property) {
-            return Inertia::render('calendar/index', [
-                'start' => $start->toDateString(),
-                'days' => self::DAYS,
-                'today' => CarbonImmutable::today()->toDateString(),
-                'rooms' => [],
-                'stays' => [],
-                'sources' => ReservationSource::options(),
-            ]);
+            return Inertia::render('calendar/index', [...$period, 'rooms' => [], 'stays' => []]);
         }
 
         // Tiga query saja: kamar, tipe (eager), dan blok reservasi pada rentang tampil.
@@ -49,15 +60,20 @@ class CalendarController extends Controller
             ->where('property_id', $property->id)
             ->where('is_active', true)
             ->where('check_in', '<', $end->toDateString())
-            ->where('check_out', '>', $start->toDateString())
+            ->where(function (Builder $query) use ($view, $start, $today) {
+                // Tampilan harian juga memuat tamu yang pulang pada tanggal itu.
+                $query->where('check_out', $view === 'hari' ? '>=' : '>', $start->toDateString());
+
+                // Tamu yang lewat jadwal tetapi belum check-out tetap terlihat di daftar hari ini.
+                if ($view === 'hari' && $start->equalTo($today)) {
+                    $query->orWhereHas('reservation', fn (Builder $r) => $r->where('status', ReservationStatus::Menginap));
+                }
+            })
             ->with(['reservation:id,guest_id,status,source', 'reservation.guest:id,name'])
             ->get();
 
         return Inertia::render('calendar/index', [
-            'start' => $start->toDateString(),
-            'days' => self::DAYS,
-            'today' => CarbonImmutable::today()->toDateString(),
-            'sources' => ReservationSource::options(),
+            ...$period,
             'rooms' => $rooms->map(fn (Room $r) => [
                 'id' => $r->id,
                 'number' => $r->number,
@@ -77,5 +93,14 @@ class CalendarController extends Controller
                 'source' => $s->reservation->source->value,
             ])->values(),
         ]);
+    }
+
+    private function date(string $value): ?CarbonImmutable
+    {
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($value)->startOfDay();
     }
 }

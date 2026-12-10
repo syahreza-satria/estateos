@@ -1,13 +1,22 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { BookingSheet } from '@/components/booking-sheet';
+import { DayList } from '@/components/day-list';
 import { Rise } from '@/components/motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { memo, useCallback, useMemo, useState } from 'react';
-import type { MouseEvent } from 'react';
+import {
+    memo,
+    useCallback,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import { Button, Card, PageHeader } from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import {
     addDays,
+    addMonths,
     dayOfMonth,
     diffDays,
     formatDate,
@@ -44,8 +53,18 @@ type Selection = { roomId: number; from: string; to: string | null };
 
 const ROOM_COL = '6rem';
 const DAY_COL = '3rem';
+const WEEK_COL = '2.25rem'; // agar tujuh hari muat di layar HP
+
+type View = 'hari' | 'minggu' | 'bulan';
+
+const VIEWS: { value: View; label: string }[] = [
+    { value: 'hari', label: 'Hari ini' },
+    { value: 'minggu', label: 'Minggu ini' },
+    { value: 'bulan', label: 'Bulan ini' },
+];
 
 export default function CalendarPage({
+    view,
     start,
     days,
     today,
@@ -53,6 +72,7 @@ export default function CalendarPage({
     stays,
     sources,
 }: {
+    view: View;
     start: string;
     days: number;
     today: string;
@@ -161,16 +181,55 @@ export default function CalendarPage({
         setHint(null);
     };
 
-    const go = (newStart: string) =>
+    const go = (newView: View, date: string) => {
+        cancelSelection();
         router.get(
-            calendar.url({ query: { start: newStart } }),
+            calendar.url({ query: { view: newView, date } }),
             {},
             {
                 preserveScroll: true,
                 preserveState: true,
-                only: ['start', 'days', 'today', 'rooms', 'stays'],
+                only: ['view', 'start', 'days', 'today', 'rooms', 'stays'],
             },
         );
+    };
+
+    const step = (direction: 1 | -1) =>
+        go(
+            view,
+            view === 'bulan'
+                ? addMonths(start, direction)
+                : addDays(start, direction * days),
+        );
+
+    const period =
+        view === 'bulan'
+            ? monthLabel(start)
+            : view === 'minggu'
+              ? `${formatShort(start)} – ${formatDate(addDays(start, 6))}`
+              : `${weekday(start)}, ${formatDate(start)}`;
+
+    // Di layar sempit, geser grid agar kolom hari ini langsung terlihat.
+    const grid = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const box = grid.current;
+        if (!box) {
+            return;
+        }
+        const column = box.querySelector<HTMLElement>('[data-today]');
+        const rooms = box.querySelector<HTMLElement>('[data-room-head]');
+        box.scrollLeft =
+            column && rooms ? column.offsetLeft - rooms.offsetWidth : 0;
+    }, [view, start]);
+
+    const template = useMemo(() => {
+        const column = view === 'minggu' ? WEEK_COL : DAY_COL;
+
+        return {
+            gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(${column}, 1fr))`,
+            minWidth: `calc(${ROOM_COL} + ${days} * ${column})`,
+        };
+    }, [view, days]);
 
     const selectedRoom = rooms.find((r) => r.id === selection?.roomId);
 
@@ -180,38 +239,54 @@ export default function CalendarPage({
                 title="Kalender kamar"
                 description={
                     currentProperty
-                        ? `${currentProperty.name} · ${monthLabel(start)}`
+                        ? `${currentProperty.name} · ${period}`
                         : undefined
                 }
                 actions={
-                    <div className="inline-flex items-center gap-1 rounded-full border border-line bg-white p-1">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label="Mundur 7 hari"
-                            onClick={() => go(addDays(start, -7))}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div
+                            role="group"
+                            aria-label="Rentang kalender"
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-white p-1"
                         >
-                            <ChevronLeft
-                                aria-hidden="true"
-                                className="size-4"
-                            />
-                            7 hari
-                        </Button>
-                        <Button size="sm" onClick={() => go(today)}>
-                            Hari ini
-                        </Button>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label="Maju 7 hari"
-                            onClick={() => go(addDays(start, 7))}
-                        >
-                            7 hari
-                            <ChevronRight
-                                aria-hidden="true"
-                                className="size-4"
-                            />
-                        </Button>
+                            {VIEWS.map((v) => (
+                                <Button
+                                    key={v.value}
+                                    variant={
+                                        view === v.value ? 'primary' : 'ghost'
+                                    }
+                                    size="sm"
+                                    aria-pressed={view === v.value}
+                                    onClick={() => go(v.value, today)}
+                                >
+                                    {v.label}
+                                </Button>
+                            ))}
+                        </div>
+                        <div className="inline-flex items-center gap-1 rounded-full border border-line bg-white p-1">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label="Sebelumnya"
+                                onClick={() => step(-1)}
+                            >
+                                <ChevronLeft
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label="Berikutnya"
+                                onClick={() => step(1)}
+                            >
+                                <ChevronRight
+                                    aria-hidden="true"
+                                    className="size-4"
+                                />
+                            </Button>
+                        </div>
                     </div>
                 }
             />
@@ -222,6 +297,23 @@ export default function CalendarPage({
                 </Card>
             ) : rooms.length === 0 ? (
                 <Card>Properti ini belum memiliki kamar.</Card>
+            ) : view === 'hari' ? (
+                <div className="overflow-hidden rounded-2xl border border-line bg-white">
+                    <DayList
+                        date={start}
+                        today={today}
+                        rooms={rooms}
+                        stays={stays}
+                        onBook={(room) => {
+                            setSelection({
+                                roomId: room.id,
+                                from: start,
+                                to: start,
+                            });
+                            setSheetOpen(true);
+                        }}
+                    />
+                </div>
             ) : (
                 <div className="overflow-hidden rounded-2xl border border-line bg-white">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
@@ -231,6 +323,7 @@ export default function CalendarPage({
                         </p>
                     </div>
                     <div
+                        ref={grid}
                         className="max-h-[calc(100dvh-17rem)] min-h-80 overflow-auto lg:max-h-[calc(100dvh-14rem)]"
                         onClick={onGridClick}
                         role="grid"
@@ -238,17 +331,18 @@ export default function CalendarPage({
                     >
                         <div
                             className="sticky top-0 z-10 grid border-b border-line bg-white"
-                            style={{
-                                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(${DAY_COL}, 1fr))`,
-                                minWidth: `calc(${ROOM_COL} + ${days} * ${DAY_COL})`,
-                            }}
+                            style={template}
                         >
-                            <div className="sticky left-0 z-20 flex items-end border-r border-line bg-white px-3 py-2 text-xs font-semibold text-ink-faint">
+                            <div
+                                data-room-head
+                                className="sticky left-0 z-20 flex items-end border-r border-line bg-white px-3 py-2 text-xs font-semibold text-ink-faint"
+                            >
                                 Kamar
                             </div>
                             {dates.map((d) => (
                                 <div
                                     key={d}
+                                    data-today={d === today || undefined}
                                     className={cn(
                                         'border-r border-line-soft py-1.5 text-center',
                                         isWeekend(d) && 'bg-surface',
@@ -274,6 +368,7 @@ export default function CalendarPage({
                                 key={room.id}
                                 room={room}
                                 dates={dates}
+                                template={template}
                                 today={today}
                                 start={start}
                                 stays={staysByRoom.get(room.id) ?? EMPTY}
@@ -374,6 +469,7 @@ function Legend() {
 const RoomRow = memo(function RoomRow({
     room,
     dates,
+    template,
     today,
     start,
     stays,
@@ -381,6 +477,7 @@ const RoomRow = memo(function RoomRow({
 }: {
     room: Room;
     dates: string[];
+    template: CSSProperties;
     today: string;
     start: string;
     stays: Stay[];
@@ -395,11 +492,7 @@ const RoomRow = memo(function RoomRow({
         <div
             role="row"
             className="grid border-b border-line-soft"
-            style={{
-                gridTemplateColumns: `${ROOM_COL} repeat(${days}, minmax(${DAY_COL}, 1fr))`,
-                minWidth: `calc(${ROOM_COL} + ${days} * ${DAY_COL})`,
-                gridTemplateRows: '2.75rem',
-            }}
+            style={{ ...template, gridTemplateRows: '2.75rem' }}
         >
             <div
                 role="rowheader"

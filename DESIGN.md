@@ -171,6 +171,7 @@ Satu keluarga: **Onest** (400, 500, 600), pengganti gratis untuk huruf geometris
 - **Desktop (≥1024px):** sidebar tetap 240px berisi merek, pemilih properti, aksi cepat ("Booking baru", "Cari tamu"), menu berkelompok (Meja depan, Keuangan, Pantauan, Pengaturan; owner melihat Pantauan lebih dulu), ringkasan hari ini (shift dan kas laci, check-in/out yang belum, kamar kosong), dan akun. Bagian menu dan ringkasan bisa digulir.
 - **HP dan tablet:** bilah atas (merek, properti, akun) dan navigasi bawah dengan empat menu utama plus "Lainnya", yang juga memuat "Booking baru".
 - **Status kamar:** catatan tempel per kamar dikelompokkan per lantai, memakai warna status yang sama dengan kalender.
+- **Kalender** punya tiga rentang: "Hari ini" (daftar per kamar, dua kolom di layar lebar), "Minggu ini" (Senin–Minggu), dan "Bulan ini" (tampilan awal). Panah berpindah satu hari, minggu, atau bulan; memilih tab kembali ke periode sekarang.
 - Konten maksimal 78rem; kalender memakai lebar penuh.
 - **Reservasi:** kolom kerja (kamar, folio, pembayaran) dan kolom kanan 22rem (tagihan + form bayar, identitas, detail) mulai 1280px.
 - **Kas:** catatan transaksi di kiri, ringkasan laci dan tutup shift di kanan.

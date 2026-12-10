@@ -12,6 +12,13 @@ export function addDays(date: string, days: number): string {
     return new Date(toUtc(date) + days * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
+/** Hasilnya selalu tanggal 1 di bulan tujuan, agar 31 Januari + 1 tidak melompati Februari. */
+export function addMonths(date: string, months: number): string {
+    const [y, m] = date.split('-').map(Number);
+
+    return new Date(Date.UTC(y, m - 1 + months, 1)).toISOString().slice(0, 10);
+}
+
 export function diffDays(from: string, to: string): number {
     return Math.round((toUtc(to) - toUtc(from)) / MS_PER_DAY);
 }
