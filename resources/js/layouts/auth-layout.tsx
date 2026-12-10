@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
-import { Card, FlashMessages } from '@/components/ui';
+import { Card } from '@/components/ui';
 
 export default function AuthLayout({
     title,
@@ -20,7 +20,6 @@ export default function AuthLayout({
                     <div className="flex justify-center">
                         <Brand name="EstateOS" />
                     </div>
-                    <FlashMessages />
                     <Card className="p-6 sm:p-8">
                         <h1 className="text-2xl font-medium tracking-[-0.02em]">
                             {title}

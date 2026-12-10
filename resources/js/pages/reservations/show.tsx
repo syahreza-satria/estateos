@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { confirmAction } from '@/lib/dialog';
 import { ArrowLeft } from 'lucide-react';
 import type { FormEvent } from 'react';
 import {
@@ -70,9 +71,20 @@ type Checkout = {
 };
 type RoomOption = { id: number; number: string; type: string };
 
-const confirmText: Record<string, string> = {
-    batal: 'Batalkan reservasi ini? Kamar akan dilepas dan tidak dapat diaktifkan kembali.',
-    no_show: 'Tandai tamu sebagai no-show? Kamar akan dilepas.',
+const statusConfirm: Record<
+    string,
+    { title: string; text: string; confirmText: string }
+> = {
+    batal: {
+        title: 'Batalkan reservasi ini?',
+        text: 'Kamar akan dilepas dan reservasi tidak dapat diaktifkan kembali.',
+        confirmText: 'Batalkan reservasi',
+    },
+    no_show: {
+        title: 'Tandai tamu sebagai no-show?',
+        text: 'Kamar akan dilepas.',
+        confirmText: 'Tandai no-show',
+    },
 };
 
 export default function ReservationShow({
@@ -112,44 +124,53 @@ export default function ReservationShow({
     rooms: RoomOption[];
     sources: Source[];
 }) {
-    const changeStatus = (a: Action) => {
-        if (
-            window.confirm(
-                confirmText[a.value] ?? `Ubah status menjadi ${a.label}?`,
-            )
-        ) {
+    const changeStatus = async (a: Action) => {
+        const confirmed = await confirmAction({
+            ...(statusConfirm[a.value] ?? {
+                title: `Ubah status menjadi ${a.label}?`,
+                confirmText: 'Ubah status',
+            }),
+            // "Batal" sebagai tombol tutup akan rancu dengan membatalkan reservasi.
+            cancelText: 'Kembali',
+            danger: a.value in statusConfirm,
+        });
+        if (confirmed) {
             router.put(reservations.status.url(reservation.id), {
                 status: a.value,
             });
         }
     };
 
-    const checkIn = () => {
-        if (
-            window.confirm(
-                'Check-in tamu sekarang? Biaya kamar akan dicatat di folio.',
-            )
-        ) {
+    const checkIn = async () => {
+        const confirmed = await confirmAction({
+            title: 'Check-in tamu sekarang?',
+            text: 'Biaya kamar akan dicatat di folio.',
+            confirmText: 'Check-in',
+        });
+        if (confirmed) {
             router.post(reservations.checkIn.url(reservation.id));
         }
     };
 
-    const checkOutNow = () => {
-        if (
-            window.confirm(
-                'Check-out tamu sekarang? Malam yang belum terpakai tidak ditagih.',
-            )
-        ) {
+    const checkOutNow = async () => {
+        const confirmed = await confirmAction({
+            title: 'Check-out tamu sekarang?',
+            text: 'Malam yang belum terpakai tidak ditagih.',
+            confirmText: 'Check-out',
+        });
+        if (confirmed) {
             router.post(reservations.checkOut.url(reservation.id));
         }
     };
 
-    const checkOutWithReceivable = () => {
-        if (
-            window.confirm(
-                `Check-out dengan sisa tagihan ${rupiah(folio.balance)}? Sisa dicatat sebagai piutang atas persetujuan Anda.`,
-            )
-        ) {
+    const checkOutWithReceivable = async () => {
+        const confirmed = await confirmAction({
+            title: 'Check-out dengan piutang?',
+            text: `Sisa tagihan ${rupiah(folio.balance)} dicatat sebagai piutang atas persetujuan Anda.`,
+            confirmText: 'Check-out',
+            danger: true,
+        });
+        if (confirmed) {
             router.post(reservations.checkOut.url(reservation.id), {
                 accept_receivable: 1,
             });
@@ -575,13 +596,14 @@ function ExtendForm({ stay, today }: { stay: Stay; today: string }) {
     );
     const form = useForm({ check_out: earliest });
 
-    const submit = (e: FormEvent) => {
+    const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if (
-            window.confirm(
-                `Perpanjang sampai ${formatDate(form.data.check_out)}? Malam tambahan ditagih ${rupiah(stay.rate)} per malam.`,
-            )
-        ) {
+        const confirmed = await confirmAction({
+            title: `Perpanjang sampai ${formatDate(form.data.check_out)}?`,
+            text: `Malam tambahan ditagih ${rupiah(stay.rate)} per malam.`,
+            confirmText: 'Perpanjang',
+        });
+        if (confirmed) {
             form.post(reservationRooms.extend.url(stay.id), {
                 preserveScroll: true,
             });

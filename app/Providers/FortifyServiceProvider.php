@@ -26,8 +26,9 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        Fortify::loginView(fn () => Inertia::render('auth/login'));
-        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password'));
+        // 'status' berisi pesan setelah minta tautan atau atur ulang kata sandi.
+        Fortify::loginView(fn () => Inertia::render('auth/login', ['status' => session('status')]));
+        Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password', ['status' => session('status')]));
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
             'token' => $request->route('token'),
             'email' => $request->query('email'),

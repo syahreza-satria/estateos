@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { confirmAction } from '@/lib/dialog';
 import { Badge, Button, Card, LinkButton, PageHeader } from '@/components/ui';
 import AppLayout from '@/layouts/app-layout';
 import { rupiah } from '@/lib/format';
@@ -53,8 +54,13 @@ export default function PropertyShow({
 }) {
     const isOwner = usePage().props.auth.user?.is_owner;
 
-    const remove = (url: string, what: string) => {
-        if (window.confirm(`Hapus ${what}?`)) {
+    const remove = async (url: string, what: string) => {
+        const confirmed = await confirmAction({
+            title: `Hapus ${what}?`,
+            confirmText: 'Hapus',
+            danger: true,
+        });
+        if (confirmed) {
             router.delete(url, { preserveScroll: true });
         }
     };

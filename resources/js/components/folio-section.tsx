@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { askVoidReason } from '@/lib/dialog';
 import type { FormEvent } from 'react';
 import {
     Badge,
@@ -68,12 +69,6 @@ export type PaymentRow = {
 };
 export type MethodOption = { value: string; label: string };
 
-function askReason(label: string): string | null {
-    const reason = window.prompt(label);
-
-    return reason && reason.trim().length >= 3 ? reason.trim() : null;
-}
-
 /** Rincian tagihan dan form biaya/diskon. */
 export function FolioLedger({
     reservationId,
@@ -84,12 +79,8 @@ export function FolioLedger({
     folio: Folio;
     isOwner: boolean;
 }) {
-    const voidItem = (item: FolioItemRow) => {
-        const reason = askReason(
-            isOwner
-                ? 'Alasan void (wajib):'
-                : 'Alasan pengajuan void (wajib). Owner akan menyetujui:',
-        );
+    const voidItem = async (item: FolioItemRow) => {
+        const reason = await askVoidReason(isOwner);
         if (reason) {
             router.post(
                 folioItems.void.url(item.id),
@@ -441,12 +432,8 @@ export function PaymentList({
         );
     }
 
-    const voidPayment = (p: PaymentRow) => {
-        const reason = askReason(
-            isOwner
-                ? 'Alasan void pembayaran (wajib):'
-                : 'Alasan pengajuan void (wajib). Owner akan menyetujui:',
-        );
+    const voidPayment = async (p: PaymentRow) => {
+        const reason = await askVoidReason(isOwner);
         if (reason) {
             router.post(
                 payments.void.url(p.id),

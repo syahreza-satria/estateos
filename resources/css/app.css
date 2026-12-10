@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Di lapisan components supaya utility Tailwind pada tombol tetap menang. */
+@import 'sweetalert2/dist/sweetalert2.css' layer(components);
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -83,6 +85,114 @@
 
     summary::-webkit-details-marker {
         display: none;
+    }
+}
+
+/* SweetAlert2 memakai token yang sama dengan panel kita. */
+@layer components {
+    div.swal2-popup {
+        border-radius: 1rem;
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        box-shadow: var(--shadow-pop);
+    }
+
+    div.swal2-popup:not(.swal2-toast) {
+        width: 28rem;
+        max-width: 100%;
+        padding-bottom: 1.25rem;
+    }
+
+    div.swal2-popup:not(.swal2-toast) h2.swal2-title {
+        padding: 1.5rem 1.5rem 0;
+        font-size: 1.25rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+    }
+
+    div.swal2-popup:not(.swal2-toast) div.swal2-html-container {
+        margin: 0.5rem 0 0;
+        padding: 0 1.5rem;
+        color: var(--color-ink-soft);
+        font-size: 0.875rem;
+        line-height: 1.45;
+    }
+
+    div.swal2-popup div.swal2-actions:not(:empty) {
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+        padding: 0 1.5rem;
+    }
+
+    div.swal2-popup label.swal2-input-label {
+        justify-content: flex-start;
+        margin: 1rem 1.5rem 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    div.swal2-popup textarea.swal2-textarea {
+        margin: 0 1.5rem;
+        border: 1px solid var(--color-line-strong);
+        border-radius: 0.5rem;
+        box-shadow: none;
+        color: var(--color-ink);
+        font-size: 1rem;
+    }
+
+    div.swal2-popup textarea.swal2-textarea:focus {
+        border-color: var(--color-action);
+    }
+
+    div.swal2-popup div.swal2-validation-message {
+        margin: 0.5rem 1.5rem 0;
+        border-radius: 0.75rem;
+        background: var(--color-coral);
+        color: var(--color-coral-ink);
+        font-size: 0.875rem;
+    }
+
+    div.swal2-popup.swal2-toast {
+        border: 1px solid var(--color-line);
+    }
+
+    div.swal2-popup.swal2-toast h2.swal2-title {
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    div.swal2-popup .swal2-timer-progress-bar {
+        background: var(--color-action);
+    }
+
+    div.swal2-popup .swal2-icon.swal2-success {
+        border-color: var(--color-mint-ink);
+        color: var(--color-mint-ink);
+    }
+
+    div.swal2-popup .swal2-icon.swal2-success [class^='swal2-success-line'] {
+        background-color: var(--color-mint-ink);
+    }
+
+    div.swal2-popup .swal2-icon.swal2-success .swal2-success-ring {
+        border-color: var(--color-mint);
+    }
+
+    div.swal2-popup .swal2-icon.swal2-error {
+        border-color: var(--color-danger);
+        color: var(--color-danger);
+    }
+
+    div.swal2-popup .swal2-icon.swal2-error [class^='swal2-x-mark-line'] {
+        background-color: var(--color-danger);
+    }
+
+    div.swal2-container.swal2-backdrop-show {
+        background: rgb(28 28 30 / 0.4);
+    }
+
+    div.swal2-container.swal2-top-end.swal2-backdrop-show {
+        background: transparent;
     }
 }
 

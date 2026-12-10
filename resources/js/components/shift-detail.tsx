@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { askVoidReason, confirmAction } from '@/lib/dialog';
 import type { FormEvent } from 'react';
 import {
     Badge,
@@ -266,14 +267,10 @@ function Entries({
     routes: typeof cashExpenses | typeof cashDeposits;
     confirmUrl?: (id: number) => string;
 }) {
-    const voidEntry = (row: CashEntry) => {
-        const reason = window.prompt(
-            isOwner
-                ? 'Alasan void (wajib):'
-                : 'Alasan pengajuan void (wajib). Owner akan menyetujui:',
-        );
-        if (reason && reason.trim().length >= 3) {
-            post(routes.void.url(row.id), { reason: reason.trim() });
+    const voidEntry = async (row: CashEntry) => {
+        const reason = await askVoidReason(isOwner);
+        if (reason) {
+            post(routes.void.url(row.id), { reason });
         }
     };
 
@@ -543,13 +540,14 @@ function CloseForm({
             ? null
             : Number(form.data.counted_cash) - expected;
 
-    const submit = (e: FormEvent) => {
+    const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if (
-            window.confirm(
-                'Tutup shift ini? Setelah ditutup tidak bisa diubah.',
-            )
-        ) {
+        const confirmed = await confirmAction({
+            title: 'Tutup shift ini?',
+            text: 'Setelah ditutup tidak bisa diubah.',
+            confirmText: 'Tutup shift',
+        });
+        if (confirmed) {
             form.post(shifts.close.url(shiftId));
         }
     };

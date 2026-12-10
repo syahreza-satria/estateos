@@ -17,7 +17,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from '@/components/brand';
-import { FlashMessages, Select } from '@/components/ui';
+import { Select } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { calendar, home, logout, today } from '@/routes';
 import { password as accountPassword } from '@/routes/account';
@@ -285,7 +285,6 @@ export default function AppLayout({
                         wide ? 'max-w-none' : 'max-w-[78rem]',
                     )}
                 >
-                    <FlashMessages />
                     {children}
                 </main>
 

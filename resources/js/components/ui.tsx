@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ChevronDown } from 'lucide-react';
 import type {
     ButtonHTMLAttributes,
     ComponentProps,
@@ -336,34 +336,3 @@ export const table = {
     body: 'divide-y divide-line-soft',
     td: 'px-4 py-3',
 } as const;
-
-export function FlashMessages() {
-    const { flash } = usePage().props;
-
-    if (!flash?.success && !flash?.error) {
-        return null;
-    }
-
-    return (
-        <div className="space-y-2" aria-live="polite">
-            {flash.success && (
-                <Notice tone="success" role="status" className="flex gap-2">
-                    <CheckCircle2
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                    />
-                    {flash.success}
-                </Notice>
-            )}
-            {flash.error && (
-                <Notice tone="danger" role="alert" className="flex gap-2">
-                    <AlertCircle
-                        aria-hidden="true"
-                        className="size-5 shrink-0"
-                    />
-                    {flash.error}
-                </Notice>
-            )}
-        </div>
-    );
-}

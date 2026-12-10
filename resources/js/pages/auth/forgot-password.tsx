@@ -1,4 +1,4 @@
-import { Link, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Button, Field, Input } from '@/components/ui';
 import AuthLayout from '@/layouts/auth-layout';
@@ -7,7 +7,6 @@ import { email } from '@/routes/password';
 
 export default function ForgotPassword() {
     const form = useForm({ email: '' });
-    const status = (usePage().props as { status?: string }).status;
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -20,14 +19,6 @@ export default function ForgotPassword() {
             description="Masukkan email akun Anda untuk menerima tautan atur ulang."
         >
             <form onSubmit={submit} className="space-y-4">
-                {status && (
-                    <p
-                        role="status"
-                        className="rounded-xl bg-mint px-4 py-3 text-sm text-mint-ink"
-                    >
-                        {status}
-                    </p>
-                )}
                 <Field label="Email" htmlFor="email" error={form.errors.email}>
                     <Input
                         id="email"

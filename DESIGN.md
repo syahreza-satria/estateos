@@ -186,11 +186,12 @@ Pil untuk semua tombol, menu aktif, tab filter, dan badge. 8px untuk input. 16px
 
 ## Components
 
-Komponen bersama ada di `resources/js/components/ui.tsx`: `Button`, `LinkButton`, `buttonClass`, `textLink`, `Field`, `Input`, `Select`, `Textarea`, `Checkbox`, `Card`, `Panel`, `Empty`, `Notice`, `Badge`, `PageHeader`, `table`, `FlashMessages`. Warna status ada di `resources/js/lib/reservation.ts`, token di `resources/css/app.css`, ikon dari `lucide-react`.
+Komponen bersama ada di `resources/js/components/ui.tsx`: `Button`, `LinkButton`, `buttonClass`, `textLink`, `Field`, `Input`, `Select`, `Textarea`, `Checkbox`, `Card`, `Panel`, `Empty`, `Notice`, `Badge`, `PageHeader`, `table`. Warna status ada di `resources/js/lib/reservation.ts`, token di `resources/css/app.css`, ikon dari `lucide-react`.
 
 - **Satu tombol utama per bagian.** Tindakan lain memakai `secondary`; tindakan yang membatalkan memakai `danger`.
 - **Panel booking** muncul dari kanan di desktop dan dari bawah di HP, agar kalender tetap terlihat. `Esc` menutupnya.
 - **Keadaan kosong** memakai `Empty` dan menjelaskan apa yang belum ada.
+- **Dialog dan notifikasi** memakai SweetAlert2, hanya lewat `resources/js/lib/dialog.ts`: `confirmAction` untuk konfirmasi, `askVoidReason` untuk alasan void. Pesan server tampil otomatis: berhasil sebagai toast di kanan atas, gagal sebagai dialog yang harus ditutup. Jangan memakai `window.confirm`, `prompt`, atau `alert`. Kesalahan isian tetap di bawah kolomnya.
 
 ## Motion
 
