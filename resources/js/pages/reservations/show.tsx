@@ -1,4 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { celebrate, revealDetails } from '@/lib/motion';
 import { unlessRejected } from '@/lib/forms';
 import { confirmAction } from '@/lib/dialog';
 import { ArrowLeft } from 'lucide-react';
@@ -149,7 +150,11 @@ export default function ReservationShow({
             confirmText: 'Check-in',
         });
         if (confirmed) {
-            router.post(reservations.checkIn.url(reservation.id));
+            router.post(
+                reservations.checkIn.url(reservation.id),
+                {},
+                { onSuccess: unlessRejected(celebrate) },
+            );
         }
     };
 
@@ -414,7 +419,7 @@ function StayCard({
             {extendFrom && <ExtendForm stay={stay} today={extendFrom} />}
 
             {canReschedule && (
-                <details className="mt-3">
+                <details className="mt-3" onToggle={revealDetails}>
                     <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-semibold text-action">
                         Ubah kamar atau tanggal
                     </summary>
@@ -616,7 +621,7 @@ function ExtendForm({ stay, today }: { stay: Stay; today: string }) {
     };
 
     return (
-        <details className="mt-3">
+        <details className="mt-3" onToggle={revealDetails}>
             <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-semibold text-action">
                 Perpanjang menginap
             </summary>

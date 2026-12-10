@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { celebrate } from '@/lib/motion';
+import { CountUp } from '@/components/motion';
 import { unlessRejected } from '@/lib/forms';
 import { askVoidReason } from '@/lib/dialog';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import {
     Badge,
     Button,
@@ -194,14 +196,24 @@ export function BillSummary({
                         value={rupiah(folio.tax)}
                     />
                 )}
-                <Row label="Total tagihan" value={rupiah(folio.total)} strong />
-                <Row label="Sudah dibayar" value={rupiah(folio.paid)} />
+                <Row
+                    label="Total tagihan"
+                    value={<CountUp value={folio.total} format={rupiah} />}
+                    strong
+                />
+                <Row
+                    label="Sudah dibayar"
+                    value={<CountUp value={folio.paid} format={rupiah} />}
+                />
                 <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
                     <dt className="font-semibold">
                         {folio.balance < 0 ? 'Kelebihan bayar' : 'Sisa tagihan'}
                     </dt>
                     <dd className="text-2xl font-medium tracking-[-0.02em] whitespace-nowrap">
-                        {rupiah(Math.abs(folio.balance))}
+                        <CountUp
+                            value={Math.abs(folio.balance)}
+                            format={rupiah}
+                        />
                     </dd>
                 </div>
             </dl>
@@ -234,7 +246,7 @@ function Row({
     strong,
 }: {
     label: string;
-    value: string;
+    value: ReactNode;
     strong?: boolean;
 }) {
     return (
@@ -584,14 +596,19 @@ function PaymentForm({
         form.post(payments.store.url(reservationId), {
             preserveScroll: true,
             forceFormData: true,
-            onSuccess: unlessRejected(() =>
-                form.setData((data) => ({
-                    ...data,
-                    amount: '',
-                    bank: '',
-                    proof: null,
-                })),
-            ),
+            onSuccess: (page) =>
+                unlessRejected(() => {
+                    form.setData((data) => ({
+                        ...data,
+                        amount: '',
+                        bank: '',
+                        proof: null,
+                    }));
+                    // Tagihan lunas.
+                    if ((page.props.folio as Folio).balance <= 0) {
+                        celebrate();
+                    }
+                })(page),
         });
     };
 

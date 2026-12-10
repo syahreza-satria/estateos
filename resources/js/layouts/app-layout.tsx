@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { revealDetails, useEntrance } from '@/lib/motion';
 import {
     BarChart3,
     Building2,
@@ -126,6 +127,7 @@ export default function AppLayout({
     const { auth, properties: options, currentProperty, name } = page.props;
     const user = auth.user;
     const path = page.url.split('?')[0];
+    const content = useEntrance<HTMLElement>();
 
     // Owner memantau lebih dulu; resepsionis bekerja di meja depan.
     const order = user?.is_owner ? [1, 0, 2] : [0, 1, 2];
@@ -238,6 +240,7 @@ export default function AppLayout({
 
                     <details
                         key={path}
+                        onToggle={revealDetails}
                         className="relative border-t border-line p-3"
                     >
                         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-2 hover:bg-line-soft">
@@ -263,7 +266,11 @@ export default function AppLayout({
                     <div className="ml-auto max-w-52 min-w-0 flex-1">
                         {picker}
                     </div>
-                    <details key={path} className="relative">
+                    <details
+                        key={path}
+                        onToggle={revealDetails}
+                        className="relative"
+                    >
                         <summary
                             aria-label={`Akun ${user?.name ?? ''}`}
                             className="flex size-11 cursor-pointer list-none items-center justify-center"
@@ -280,6 +287,7 @@ export default function AppLayout({
                 </header>
 
                 <main
+                    ref={content}
                     className={cn(
                         'mx-auto space-y-5 px-4 pt-5 pb-28 lg:px-8 lg:pt-7 lg:pb-10',
                         wide ? 'max-w-none' : 'max-w-[78rem]',
@@ -307,7 +315,11 @@ export default function AppLayout({
                         </Link>
                     ))}
                     {more.length > 0 && (
-                        <details key={path} className="relative flex-1">
+                        <details
+                            key={path}
+                            onToggle={revealDetails}
+                            className="relative flex-1"
+                        >
                             <summary className="cursor-pointer list-none">
                                 <Tab
                                     icon={Menu}

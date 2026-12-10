@@ -1,4 +1,6 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Rise } from '@/components/motion';
+import { gsap, reducedMotion, useGSAP } from '@/lib/motion';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent } from 'react';
@@ -302,9 +304,9 @@ export default function CalendarPage({
             )}
 
             {(selection || hint) && !sheetOpen && (
-                <div
+                <Rise
                     role="status"
-                    className="fixed inset-x-3 bottom-20 z-30 flex animate-rise flex-wrap items-center gap-2 rounded-2xl bg-ink p-3 pl-4 text-sm text-white shadow-pop lg:right-8 lg:bottom-8 lg:left-auto lg:max-w-lg"
+                    className="fixed inset-x-3 bottom-20 z-30 flex flex-wrap items-center gap-2 rounded-2xl bg-ink p-3 pl-4 text-sm text-white shadow-pop lg:right-8 lg:bottom-8 lg:left-auto lg:max-w-lg"
                 >
                     <p className="min-w-40 flex-1">
                         {hint ??
@@ -329,7 +331,7 @@ export default function CalendarPage({
                     >
                         Batal
                     </Button>
-                </div>
+                </Rise>
             )}
 
             {sheetOpen && selection && selection.to && selectedRoom && (
@@ -504,13 +506,48 @@ function BookingSheet({
     const [showNotes, setShowNotes] = useState(false);
     const nameRef = useRef<HTMLInputElement>(null);
 
-    const closeRef = useRef(onClose);
+    const overlayRef = useRef<HTMLDivElement>(null);
+    const panelRef = useRef<HTMLFormElement>(null);
+
+    // Dari kanan di layar lebar, dari bawah di HP.
+    const offscreen = () =>
+        window.matchMedia('(min-width: 640px)').matches ? { x: 48 } : { y: 48 };
+
+    const { contextSafe } = useGSAP(() => {
+        if (reducedMotion()) {
+            return;
+        }
+        const timing = { duration: 0.25, ease: 'power2.out' };
+        gsap.from(overlayRef.current, { opacity: 0, ...timing });
+        gsap.from(panelRef.current, {
+            ...offscreen(),
+            ...timing,
+            clearProps: 'transform',
+        });
+    });
+
+    const close = contextSafe(() => {
+        if (reducedMotion()) {
+            onClose();
+
+            return;
+        }
+        const timing = { duration: 0.18, ease: 'power2.in' };
+        gsap.to(panelRef.current, { ...offscreen(), ...timing });
+        gsap.to(overlayRef.current, {
+            opacity: 0,
+            ...timing,
+            onComplete: onClose,
+        });
+    });
+
+    const closeRef = useRef(close);
     useEffect(() => {
-        closeRef.current = onClose;
+        closeRef.current = close;
     });
 
     useEffect(() => {
-        nameRef.current?.focus();
+        nameRef.current?.focus({ preventScroll: true });
         const onKey = (e: KeyboardEvent) =>
             e.key === 'Escape' && closeRef.current();
         window.addEventListener('keydown', onKey);
@@ -535,14 +572,16 @@ function BookingSheet({
 
     return (
         <div
+            ref={overlayRef}
             className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 sm:items-stretch sm:justify-end"
             role="dialog"
             aria-modal="true"
             aria-labelledby="booking-title"
         >
             <form
+                ref={panelRef}
                 onSubmit={submit}
-                className="max-h-[92dvh] w-full max-w-md animate-rise space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-pop sm:max-h-none sm:animate-slide sm:rounded-none sm:rounded-l-3xl sm:p-6"
+                className="max-h-[92dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-pop sm:max-h-none sm:rounded-none sm:rounded-l-3xl sm:p-6"
             >
                 <div className="flex items-start justify-between gap-3">
                     <div>
@@ -557,7 +596,7 @@ function BookingSheet({
                         variant="ghost"
                         size="sm"
                         aria-label="Tutup"
-                        onClick={onClose}
+                        onClick={close}
                     >
                         <X aria-hidden="true" className="size-4" />
                     </Button>
@@ -726,7 +765,7 @@ function BookingSheet({
                     >
                         {form.processing ? 'Menyimpan…' : 'Simpan booking'}
                     </Button>
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button variant="secondary" onClick={close}>
                         Batal
                     </Button>
                 </div>

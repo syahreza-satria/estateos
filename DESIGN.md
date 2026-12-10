@@ -195,7 +195,13 @@ Komponen bersama ada di `resources/js/components/ui.tsx`: `Button`, `LinkButton`
 
 ## Motion
 
-Singkat dan hanya untuk umpan balik: catatan terangkat saat disorot, panel booking dan kotak petunjuk masuk 180–220ms. Semua dimatikan bila `prefers-reduced-motion`.
+Halus saja: resepsionis memakai aplikasi ini seharian. Semua gerak memakai GSAP lewat `resources/js/lib/motion.ts`, tidak pernah menahan klik atau ketikan, dan mati total bila `prefers-reduced-motion`.
+
+- **Transisi:** isi halaman muncul 250ms; menu dan bagian yang dibuka 180ms; panel booking masuk 250ms dan keluar 180ms.
+- **Angka berjalan** (`CountUp`, 600ms): angka utama Beranda, ringkasan tagihan, dan kas seharusnya di laci. Bukan di tabel atau daftar.
+- **Perayaan** (`celebrate`, sekitar 1 detik): hanya saat check-in berhasil, tagihan lunas, dan shift ditutup tanpa selisih.
+- Catatan tempel terangkat saat disorot (CSS).
+- Setelah animasi, bersihkan `transform`; bila tertinggal, elemen `fixed` di dalamnya salah posisi.
 
 ## Do's and Don'ts
 

@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
+import { celebrate } from '@/lib/motion';
+import { CountUp } from '@/components/motion';
 import { unlessRejected } from '@/lib/forms';
 import { askVoidReason, confirmAction } from '@/lib/dialog';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import {
     Badge,
     Button,
@@ -134,7 +136,9 @@ export function ShiftDetail({
                         )}
                         <Line
                             label="Kas seharusnya di laci"
-                            value={rupiah(s.expected)}
+                            value={
+                                <CountUp value={s.expected} format={rupiah} />
+                            }
                             strong
                         />
                         {shift.counted_cash !== null && (
@@ -242,7 +246,7 @@ function Line({
     strong,
 }: {
     label: string;
-    value: string;
+    value: ReactNode;
     strong?: boolean;
 }) {
     return (
@@ -561,7 +565,17 @@ function CloseForm({
             confirmText: 'Tutup shift',
         });
         if (confirmed) {
-            form.post(shifts.close.url(shiftId));
+            form.post(shifts.close.url(shiftId), {
+                // Ditutup tanpa selisih.
+                onSuccess: (page) => {
+                    const closed = page.props.shift as
+                        | { difference: number | null }
+                        | undefined;
+                    if (closed?.difference === 0) {
+                        celebrate();
+                    }
+                },
+            });
         }
     };
 

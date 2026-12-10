@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { CountUp } from '@/components/motion';
 import {
     Badge,
     LinkButton,
@@ -72,22 +73,26 @@ export default function Dashboard({
     const money = [
         {
             label: 'Pendapatan hari ini',
-            value: rupiah(total.revenue),
+            value: total.revenue,
+            format: rupiah,
             hint: 'Nilai menginap malam ini',
         },
         {
             label: 'Uang diterima hari ini',
-            value: rupiah(total.received),
+            value: total.received,
+            format: rupiah,
             hint: 'Semua metode',
         },
         {
             label: 'Tunai belum disetor',
-            value: rupiah(total.undeposited),
+            value: total.undeposited,
+            format: rupiah,
             hint: `Laci ${rupiah(total.drawer)} · belum diterima ${rupiah(total.unconfirmed)}`,
         },
         {
             label: 'Okupansi malam ini',
-            value: percent(total.occupancy),
+            value: total.occupancy,
+            format: percent,
             hint: `${total.sold} dari ${total.available} kamar terjual`,
         },
     ];
@@ -131,7 +136,7 @@ export default function Dashboard({
                     <div key={m.label} className="min-w-0 bg-white p-4 sm:p-5">
                         <dt className="text-sm text-ink-soft">{m.label}</dt>
                         <dd className="mt-1 text-xl font-medium tracking-[-0.02em] break-words sm:text-2xl">
-                            {m.value}
+                            <CountUp value={m.value} format={m.format} />
                         </dd>
                         <dd className="mt-1 text-xs text-ink-faint">
                             {m.hint}
