@@ -1,7 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { listenForMessages } from '@/lib/dialog';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'EstateOS';
 
 listenForMessages();
 
